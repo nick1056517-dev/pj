@@ -2338,7 +2338,11 @@ function boqItems(I){
   M.forEach(a=>add(...a));
   if(!I.roof) add('토목','civ','토목 공사','정지·배수·펜스',area,'㎡',A('civil')/Math.max(area,1),'노무비');
   const KF=kepFee(cap,st); add('계통연계','grid','한전 부담금',`표준시설부담금 · ${KF.low?'저압':'특고압'} ${KF.sup==='ug'?'지중':'공중'} · 한전 선로까지 ${won(KF.d)}m`,1,'식',KF.tot,'경비'); L[L.length-1].kf=KF;
-  add('설계·인허가','des','설계·구조 검토·인허가·감리','외부 기술사·설계업체·행정사 위탁',1,'식',A('design'),'경비');
+  // 설계·인허가: 예상 공사비의 설계 금액을 업무별로 나눔 (예시 배분, 실제 위탁 견적으로 고쳐 쓰기)
+  const DES=I.roof ? [['desB','발전사업 허가','허가 서류 작성·접수 대행 (행정사)',10],['desS','구조 설계','건축물 하중·구조 안전 검토, 구조 확인서 (구조기술사)',22],['desE','전기 설계','단선도·배치도·케이블·계통연계 설계 (전기 설계사무소)',28],['desK','전기 공사 감리','시공 감리 (감리업체)',28],['desU','사용 전 검사·준공 서류','한국전기안전공사 검사 대응, 준공 도서',12]]
+    : [['desM','측량','경계·현황 측량',8],['desD','개발행위허가','토목 설계·허가 서류 (토목 설계사무소·행정사)',20],['desB','발전사업 허가','허가 서류 작성·접수 대행 (행정사)',8],['desS','구조 설계','구조물 기초·풍하중 계산, 구조 계산서 (구조기술사)',10],['desE','전기 설계','단선도·배치도·케이블·계통연계 설계 (전기 설계사무소)',22],['desK','전기 공사 감리','시공 감리 (감리업체)',22],['desU','사용 전 검사·준공 서류','한국전기안전공사 검사 대응, 준공 도서',10]];
+  const dW=DES.reduce((a,d)=>a+d[3],0), dAmt=A('design');
+  DES.forEach(([k,n,sp,w])=>add('인허가·설계·감리',k,n,sp,1,'식',Math.round(dAmt*w/dW/1000)*1000,'경비'));
   const ov=st.boqUp||{}, tx=st.boqTx||{}; L.forEach(r=>{ r.sp0=r.sp; r.n0=r.n; if(tx[r.k]?.n) r.n=tx[r.k].n; if(tx[r.k]?.sp!=null&&tx[r.k].sp!=='') r.sp=tx[r.k].sp; r.txEd=!!(tx[r.k]&&(tx[r.k].n||tx[r.k].sp)); r.up=ov[r.k]>=0&&ov[r.k]!==''&&ov[r.k]!=null?+ov[r.k]:r.up0; r.full=r.q*r.up; r.own=!!(st.boqOwner||{})[r.k]; r.amt=r.own?0:r.full; r.edit=ov[r.k]!=null; });
   return {L, C};
 }
@@ -2386,6 +2390,21 @@ function boqHTML(I){
      <tr class="tot"><td>총액 (VAT 포함)</td><td class="n">${f(tot+vat)}</td></tr>
      <tr><td style="color:var(--mute)">참고: 예상 공사비 탭 금액 ${C.manual?'(내역서·직접 입력 금액)':'(자동)'}</td><td class="n" style="color:var(--mute)">${f(C.total)} (${tot>=C.total?'+':''}${((tot-C.total)/C.total*100).toFixed(1)}%)</td></tr>
     </tbody></table>
+    ${(()=>{ // 예상 공사비 ↔ 실행 내역(직접원가) ↔ 견적서 비교
+      const CA=k=>C.items.filter(x=>[].concat(k).includes(x.k)).reduce((a,x)=>a+x.amt,0), G=g=>L.filter(r=>r.g===g).reduce((a,r)=>a+r.amt,0);
+      const R=[['기자재',CA(['module','inverter','struct','structRoof']),G('기자재')],['전기공사 (모니터링 포함)',CA('elec'),G('전기공사')+G('모니터링 공사')],['토목',CA('civil'),G('토목')],
+        ['계통연계 (한전 부담금)',CA('grid'),G('계통연계')],['인허가·설계·감리',CA('design'),G('인허가·설계·감리')]];
+      const own=L.filter(r=>r.own).reduce((a,r)=>a+r.full,0);
+      const kw=Math.max(I.eq.dcKw,1), dif=(a,b)=>{ if(!b) return '—'; const d=a-b; return `<span style="color:${d>0?'var(--warn,#b45309)':d<0?'var(--teal)':'inherit'}">${d>0?'+':d<0?'−':''}${f(Math.abs(d))}</span>`; };
+      const row=(n,e,x,q,cls='')=>`<tr${cls}><td>${n}</td><td class="n">${e==null?'—':f(e)}</td><td class="n">${x==null?'—':f(x)}</td><td class="n">${q==null?'—':f(q)}</td><td class="n">${e!=null&&q!=null?dif(q,e):'—'}</td></tr>`;
+      return `<h4 style="margin:18px 0 6px">공사비 비교표 <span class="note" style="font-weight:400">(VAT 별도, 원)</span></h4>
+      <div class="scroll"><table class="boqt"><thead><tr><th>구분</th><th class="n">① 예상 공사비</th><th class="n">② 실행 내역 (직접원가)</th><th class="n">③ 견적서 공사비</th><th class="n">③ − ①</th></tr></thead><tbody>
+      ${R.map(([n,e,x])=>row(n,e,x,x)).join('')}
+      ${row('일반관리비',null,null,gmA)}${row('이윤',null,null,pfA)}${row('예비비',CA('cont'),null,ctA)}
+      ${row('<b>합계</b>',C.total,direct,tot,' class="boqg"')}
+      ${row('kW당',C.total/kw,direct/kw,tot/kw)}
+      </tbody></table></div>
+      <p class="note" style="margin:6px 0 0">① 예상 공사비 탭의 kW당 단가로 낸 금액 · ② 이 내역서의 직접 공사원가(실제로 들어갈 돈) · ③ ②에 일반관리비·이윤·예비비를 더한 견적 금액. ③과 ②의 차이 <b>${f(tot-direct)}원</b>(${direct?((tot-direct)/direct*100).toFixed(1):0}%)이 회사 몫입니다.${own?` 사업주 부담 ${f(own)}원은 ②·③에서 뺐습니다.`:''}</p>`; })()}
     <p class="note">수량은 배치도·전기 설계에서 자동으로 나옵니다(케이블은 여유 10% 포함). 처음 단가는 예상 공사비 탭 kW당 단가를 나눈 예시값이라, 견적을 받으면 단가 칸을 고치세요. 고친 단가는 굵게 표시되고 이 프로젝트에 저장됩니다. 품목 이름과 규격(제조사·모델 등)도 눌러서 고칠 수 있고, 견적서에 그대로 들어갑니다. <button type="button" class="ghost" id="boqReset" style="min-height:32px;padding:2px 10px">단가 처음 값으로</button> <button type="button" class="ghost" id="boqTxReset" style="min-height:32px;padding:2px 10px">품목·규격 처음 값으로</button></p>`;
 }
 let dsBoqSum={};
