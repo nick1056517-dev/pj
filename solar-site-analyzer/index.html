@@ -217,6 +217,18 @@ th{font-weight:600;color:var(--mute);font-size:13px}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
 #dsBoq td:last-child{white-space:nowrap}
+.boqt{width:100%;border-collapse:collapse;font-size:14.5px;font-variant-numeric:tabular-nums}
+.boqt th{background:var(--ink);color:var(--bg);padding:9px 8px;font-weight:700;white-space:nowrap;position:sticky;top:0}
+.boqt td{padding:8px;border-bottom:1px solid var(--rule);vertical-align:middle}
+.boqt td.c,.boqt th.c{text-align:center;white-space:nowrap}
+.boqt tr.boqg td{background:var(--panel);font-weight:700;font-size:15px;border-top:2px solid var(--ink)}
+.boqt .boqn{font-weight:700}
+.boqt .boqs{color:var(--mute);font-size:13px;font-weight:400;margin-top:2px}
+.boqt .boqh{font-size:13px;color:var(--mute);min-width:7.5em}
+.boqt .boqh b{color:var(--ink)}
+.boqt input.boqUp{width:8.2em;text-align:right;min-height:36px;padding:4px 8px;font-variant-numeric:tabular-nums}
+.boqt input.boqUp.ed{border-color:var(--teal);font-weight:700;background:color-mix(in srgb,var(--teal) 8%,transparent)}
+.boqt tbody tr:not(.boqg):hover td{background:color-mix(in srgb,var(--teal) 5%,transparent)}
 .qtgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 14px}
 .qtform summary{font-weight:700;cursor:pointer}
 .qtdoc{background:#fff;color:#111;border:1px solid var(--rule);border-radius:8px;padding:32px 36px;max-width:820px;font-size:14px}
@@ -2310,12 +2322,15 @@ function boqHTML(I){
   const direct=mat+lab+exp, gmA=direct*gm/100, pfA=(direct+gmA)*pf/100, ctA=(direct+gmA+pfA)*ct/100, tot=direct+gmA+pfA+ctA, vat=tot*0.1;
   dsBoqRows=L; dsBoqSum={mat,lab,exp,direct,gm,gmA,pf,pfA,ct,ctA,tot,vat};
   let g0='';
-  const body=L.map(r=>{ const gh=r.g!==g0?`<tr><td colspan="7" style="background:var(--panel);font-weight:700">${esc(r.g)}</td></tr>`:''; g0=r.g;
-    return gh+`<tr><td>${esc(r.n)}</td><td>${esc(r.sp)}</td><td class="n">${won(r.q)}</td><td>${r.u}</td>
-      <td class="n"><input class="boqUp" data-k="${r.k}" type="number" min="0" step="1" value="${Math.round(r.up)}" aria-label="${esc(r.n)} 단가" style="width:9em;text-align:right${r.edit?';border-color:var(--teal);font-weight:700':''}">${(()=>{ const h = r.k==='mod'&&I.eq.modW ? `Wp당 <b>${won(Math.round(r.up/I.eq.modW))}원</b>` : (r.k==='str'||r.k==='strI')&&I.eq.dcKw ? `kW당 <b>${won(Math.round(r.amt/I.eq.dcKw))}원</b>` : r.k.startsWith('cab') ? `m당 <b>${won(Math.round(r.up))}원</b> · ${cabBasis(r.sp)}${r.edit?` (기준 ${won(BOQ_CAB(r.sp))}원)`:''}` : ''; return h?`<div class="note" style="margin:2px 0 0">${h}</div>`:''; })()}</td>
-      <td class="n">${f(r.amt)}</td><td>${r.cls}</td></tr>`; }).join('');
+  const hint=r=> r.k==='mod'&&I.eq.modW ? `Wp당 <b>${won(Math.round(r.up/I.eq.modW))}원</b>` : (r.k==='str'||r.k==='strI')&&I.eq.dcKw ? `kW당 <b>${won(Math.round(r.amt/I.eq.dcKw))}원</b>`
+    : r.k.startsWith('cab') ? `m당 <b>${won(Math.round(r.up))}원</b><br>${cabBasis(r.sp)}${r.edit?` (기준 ${won(BOQ_CAB(r.sp))}원)`:''}` : r.u==='식'?'일괄' : r.u==='㎡'?`㎡당 <b>${won(Math.round(r.up))}원</b>` : '';
+  const body=L.map(r=>{ let gh=''; if(r.g!==g0){ const sub=L.filter(x=>x.g===r.g).reduce((a,x)=>a+x.amt,0);
+      gh=`<tr class="boqg"><td colspan="5">${esc(r.g)}</td><td class="n">${f(sub)}</td><td class="n">${(sub/direct*100).toFixed(1)}%</td></tr>`; } g0=r.g;
+    return gh+`<tr><td><div class="boqn">${esc(r.n)}</div><div class="boqs">${esc(r.sp)}</div></td><td class="n">${won(r.q)}</td><td class="c">${r.u}</td>
+      <td class="n"><input class="boqUp${r.edit?' ed':''}" data-k="${r.k}" type="text" inputmode="numeric" value="${won(Math.round(r.up))}" aria-label="${esc(r.n)} 단가 (원)"></td>
+      <td class="boqh">${hint(r)}</td><td class="n"><b>${f(r.amt)}</b></td><td class="c">${r.cls}</td></tr>`; }).join('');
   const pin=(id,v,l)=>`<input id="${id}" type="number" min="0" max="50" step="0.5" value="${v}" aria-label="${l}" style="width:5em;text-align:right">%`;
-  return `<div class="scroll"><table class="stack"><thead><tr><th>품목</th><th>규격·근거</th><th class="n">수량</th><th>단위</th><th class="n">단가 (원)</th><th class="n">금액 (원)</th><th>구분</th></tr></thead><tbody>${body}</tbody></table></div>
+  return `<div class="scroll"><table class="boqt"><thead><tr><th>품목 · 규격</th><th class="n">수량</th><th class="c">단위</th><th class="n">단가 (원)</th><th>단가 기준</th><th class="n">금액 (원)</th><th class="c">구분</th></tr></thead><tbody>${body}</tbody></table></div>
     <details style="margin:10px 0 0"><summary><b>케이블 m당 기준 단가표</b> (예시)</summary>
       <table class="stack" style="margin-top:6px"><thead><tr><th>케이블</th><th class="n">m당 단가 (원)</th></tr></thead><tbody>${CAB_STD.map(([n,v])=>`<tr><td>${n}</td><td class="n">${won(v)}</td></tr>`).join('')}</tbody></table>
       <p class="note">구리 시세와 제조사·물량에 따라 크게 바뀌는 예시 값입니다. 전선 업체 견적을 받으면 위 내역서의 단가 칸을 고치세요. 케이블 길이는 전기 설계의 거리 계산(여유 10%)에서 나옵니다.</p></details>
@@ -2795,10 +2810,11 @@ $('boqCsv').addEventListener('click',async()=>{
 });
 // 내역서 단가·비율 고치기 (칸을 벗어나거나 Enter 때 저장하고 다시 계산)
 $('dsBoq').addEventListener('change',e=>{ const t=e.target;
-  if(t.classList.contains('boqUp')){ const o={...(dsGet().boqUp||{})}; if(t.value==='') delete o[t.dataset.k]; else o[t.dataset.k]=+t.value; dsSet('boqUp',o); }
+  if(t.classList.contains('boqUp')){ const o={...(dsGet().boqUp||{})}; const v=t.value.replace(/[^\d]/g,''); if(v==='') delete o[t.dataset.k]; else o[t.dataset.k]=+v; dsSet('boqUp',o); }
   else if(['boqGm','boqPf','boqCt'].includes(t.id)) dsSet(t.id, t.value===''?null:+t.value);
   else return;
   if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } });
+$('dsBoq').addEventListener('input',e=>{ const t=e.target; if(!t.classList.contains('boqUp')) return; const d=t.value.replace(/[^\d]/g,''); const pos=t.value.length-t.selectionStart; t.value=d?(+d).toLocaleString('ko-KR'):''; try{ const n=Math.max(0,t.value.length-pos); t.setSelectionRange(n,n); }catch{} });
 $('dsBoq').addEventListener('click',e=>{ if(e.target.id!=='boqReset') return; dsSet('boqUp',null); if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } });
 $('dwUp').addEventListener('click',()=>$('dwFile').click());
 $('dwFile').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
