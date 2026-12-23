@@ -97,7 +97,7 @@ footer{border-top:1px solid var(--line);margin-top:56px;padding:24px 0 40px;colo
 <body>
 <header><div class="wrap">
   <div class="logo">발전소 <i>모니터링</i></div>
-  <nav><a href="#now">실시간</a><a href="#inv">인버터</a><a href="#alarm">경보·출동</a><a href="#fc">예측·비교</a><a href="#str">스트링</a><a href="#month">월별</a><a href="#money">정산</a><a href="#om">O&amp;M 일정</a></nav>
+  <nav><a href="#now">실시간</a><a href="#inv">인버터</a><a href="#alarm">경보·출동</a><a href="#fc">예측·비교</a><a href="#str">스트링</a><a href="#month">월별</a><a href="#loss">손실</a><a href="#money">정산</a><a href="#rep">점검 보고</a><a href="#om">O&amp;M 일정</a></nav>
 </div></header>
 
 <main class="wrap">
@@ -106,6 +106,8 @@ footer{border-top:1px solid var(--line);margin-top:56px;padding:24px 0 40px;colo
     <select id="plant"></select>
     <span class="status"><i class="dot" id="dot"></i><span id="stxt"></span></span>
     <span style="margin-left:auto"></span>
+    <label for="role" style="font-size:13px;color:var(--mute)">보는 사람</label>
+    <select id="role"><option value="own">사업주</option><option value="mgr" selected>관리자 (O&amp;M)</option><option value="tech">기술팀</option></select>
     <button type="button" id="demo">하루 빠르게 돌려 보기</button>
   </div>
 
@@ -125,10 +127,19 @@ footer{border-top:1px solid var(--line);margin-top:56px;padding:24px 0 40px;colo
       <h2>인버터별 상태</h2>
       <p class="lead">출력이 다른 인버터보다 낮으면 '주의'로 표시하고 경보로 넘깁니다.</p>
       <div class="scroll"><table><thead><tr><th>인버터</th><th>출력</th><th class="n">효율</th><th class="n">온도</th><th>상태</th></tr></thead><tbody id="invt"></tbody></table></div>
+      <div class="box" style="margin-top:14px" id="rcBox">
+        <b>원격 제어</b> <span class="lead" style="margin:0">관리자·기술팀만</span>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
+          <label for="rcInv" style="position:absolute;left:-9999px">인버터</label><select id="rcInv"></select>
+          <button type="button" data-rc="재기동">재기동</button><button type="button" data-rc="출력 70% 제한">출력 70% 제한</button><button type="button" data-rc="제한 해제">제한 해제</button>
+        </div>
+        <ul class="log" id="rcLog" style="margin-top:8px"></ul>
+      </div>
     </section>
     <section id="alarm">
       <h2>경보와 O&amp;M 출동</h2>
       <p class="lead">경보가 뜨면 담당자에게 알리고, 출동·조치 결과까지 한 줄로 남깁니다.</p>
+      <div class="chk" id="alf" style="margin-bottom:6px" role="group" aria-label="경보 종류 거르기"></div>
       <ul class="log" id="log"></ul>
     </section>
   </div>
@@ -178,6 +189,34 @@ footer{border-top:1px solid var(--line);margin-top:56px;padding:24px 0 40px;colo
         <div style="display:flex;gap:8px;align-items:center;margin:4px 0 10px"><i class="dot"></i><b>연결 정상</b><span class="lead" style="margin:0">· 마지막 응답 1분 전</span></div>
         <ul class="log" id="curt"></ul>
       </div>
+    </div>
+  </section>
+
+  <section id="loss">
+    <h2>전력 손실 분석</h2>
+    <p class="lead">이번 달 예상보다 덜 만든 전력을 원인별로 나눕니다. 큰 원인부터 손보면 매출이 가장 많이 돌아옵니다.</p>
+    <div class="grid2">
+      <div><div class="months" id="lossBars"></div></div>
+      <div class="box"><b>자주 나는 설비 오류 (최근 12개월)</b><ul class="log" id="faults" style="margin-top:6px"></ul></div>
+    </div>
+  </section>
+
+  <section id="rep">
+    <h2>현장 점검 보고서</h2>
+    <p class="lead">기술팀이 현장에서 사진과 함께 기록하면 관리자가 확인하고, 사업주에게 승인 요청이 갑니다. 세 사람이 같은 기록을 봅니다.</p>
+    <div class="grid2">
+      <ul class="log" id="reps"></ul>
+      <form class="box" id="repF">
+        <b>점검 기록 쓰기</b> <span class="lead" style="margin:0">기술팀·관리자</span>
+        <label>점검 항목</label>
+        <div class="chk"><label><input type="checkbox" id="rk1" checked> 모듈 외관</label><label><input type="checkbox" id="rk2" checked> 접속반·단자</label><label><input type="checkbox" id="rk3"> 인버터 필터</label><label><input type="checkbox" id="rk4"> 접지·절연</label><label><input type="checkbox" id="rk5"> 울타리·배수</label></div>
+        <label for="rkT">조치 내용</label>
+        <textarea id="rkT" placeholder="예: 3번 접속반 단자 조임, 모듈 2장 균열 확인 (교체 견적 요청)"></textarea>
+        <label for="rkP">현장 사진</label>
+        <input type="file" id="rkP" accept="image/*" multiple style="font-size:14px;color:var(--mute)">
+        <div id="rkThumbs" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"></div>
+        <button type="submit" style="margin-top:12px">기록하고 승인 요청</button>
+      </form>
     </div>
   </section>
 
@@ -285,11 +324,16 @@ function render(){
   }
   $('invt').innerHTML=rows;
 
-  const L=[];
-  if(p.off&&h>=13.5) L.push(['13:32','INV-02 통신 끊김 · 출력 0kW','<span class="tag bad">출동 배정</span>']);
-  if(p.weak) L.push(['11:05',`INV-${String(p.weak).padStart(2,'0')} 출력이 평균보다 22% 낮음`,'<span class="tag warn">원격 확인 중</span>']);
+  const L=[], since=t=>{ const d=Math.max(0,m-t); return ` <b style="color:var(--warn);font-weight:600">· ${Math.floor(d/60)}시간 ${d%60}분째</b>`; };
+  if(p.off&&h>=13.5) L.push(['13:32','INV-02 통신 끊김 · 출력 0kW'+since(13*60+32),'<span class="tag bad">출동 배정</span>','고장']);
+  if(p.weak) L.push(['11:05',`INV-${String(p.weak).padStart(2,'0')} 출력이 평균보다 22% 낮음`+(m>=665?since(665):''),'<span class="tag warn">원격 확인 중</span>','발전 저하']);
   L.push(['어제','정기 점검 완료 · 접속반 단자 조임','<span class="tag ok">조치 완료</span>'],['12/18','모듈 오염 경보 · 세척 일정 등록','<span class="tag ok">조치 완료</span>'],['12/09','계통 전압 상승으로 일시 정지 (12분)','<span class="tag ok">자동 복귀</span>']);
-  $('log').innerHTML=L.map(([t,s,g])=>`<li><time>${t}</time><span>${s}</span>${g}</li>`).join('');
+  L.forEach((r,i)=>{ if(!r[3]) r[3]=['점검','오염','계통'][i-(L.length-3)]||'점검'; });
+  const cats=['전체','고장','발전 저하','오염','계통','점검'];
+  if(!$('alf').dataset.on) $('alf').dataset.on='전체';
+  $('alf').innerHTML=cats.map(c=>`<button type="button" data-f="${c}" class="${$('alf').dataset.on===c?'on':''}" style="min-height:36px;padding:0 12px;font-size:14px">${c}</button>`).join('');
+  const F=$('alf').dataset.on, LL=L.filter(r=>F==='전체'||r[3]===F);
+  $('log').innerHTML=(LL.length?LL:[['','이 종류의 경보가 없습니다','']]).map(([t,s,g])=>`<li><time>${t}</time><span>${s}</span>${g}</li>`).join('');
 
   const days=[31,28,31,30,31,30,31,31,30,31,30,31]; let mr='', mx=0; const data=[];
   for(let k=0;k<12;k++){ const e=PEAK[k]*p.cap*days[k]/1000, f=k<mo?(k===mo-3?0.91:0.955+rnd(p.seed*13+k)*0.07):k===mo?mDays/days[k]*0.97:null; data.push([e,f==null?null:e*f]); mx=Math.max(mx,e*1.08); }
@@ -304,7 +348,33 @@ function render(){
     ['계약 갱신','O&M 계약 2년차','kW당 연간 관리비 기준'],
   ].map(([a,b,c])=>`<div><span>${a}</span><b>${b}</b><span>${c}</span></div>`).join('');
   extras(p, pw, h, data, mo);
+  lossAndReps(p, mo, data);
+  { const v=$('rcInv').value; $('rcInv').innerHTML=Array.from({length:p.inv},(_,i)=>`<option>INV-${String(i+1).padStart(2,'0')}</option>`).join(''); if(v) $('rcInv').value=v; }
   drawChart();
+}
+
+let reps = [
+  {d:'12/22', who:'기술팀 박○○', t:'정기 점검 · 접속반 단자 조임, 모듈 외관 이상 없음', ph:3, st:'승인 완료'},
+  {d:'12/18', who:'기술팀 이○○', t:'모듈 오염 확인 · 세척 일정 2월로 등록', ph:2, st:'승인 완료'},
+];
+const rcLog=[];
+function lossAndReps(p, mo, data){
+  const e=PEAK[mo]*p.cap*(new Date().getDate()-1); let lostTot=e*0.06+(p.off?p.cap*1.2:0);
+  const causes=[['출력제어',0.34],['오염·먼지',0.24],[p.off?'통신·인버터 정지':'인버터 효율 저하',p.off?0.28:0.12],['스트링 불량',p.weak?0.14:0.05],['계통 정지',0.06]].sort((a,b)=>b[1]-a[1]);
+  // 출력제어는 아래 기록의 이번 달 건(12/14)과 같은 값
+  const curt=p.cap*0.6*2.5, rest=causes.filter(c=>c[0]!=='출력제어'), rsum=rest.reduce((a,c)=>a+c[1],0), other=lostTot*0.66;
+  const vals=causes.map(([n,f])=>[n, n==='출력제어'?curt:f/rsum*other]).sort((x,y)=>y[1]-x[1]); lostTot=vals.reduce((a,c)=>a+c[1],0);
+  const mx=vals[0][1]*1.1;
+  $('lossBars').innerHTML=vals.map(([n,v],i)=>{ return `<div class="mrow" style="grid-template-columns:8.5em minmax(0,1fr) 9em"><span>${n}</span><div class="mtrack"><i style="width:${(v/mx*100).toFixed(0)}%;${i===0?'background:var(--rose)':''}"></i></div><span class="v">${fmt(v,0)}kWh · ${fmt(v*PRICE/10000,0)}만원</span></div>`; }).join('')+`<p class="lead" style="margin:6px 0 0">이번 달 손실 합계 약 ${fmt(lostTot,0)}kWh (${fmt(lostTot*PRICE/10000,0)}만원)</p>`;
+  $('faults').innerHTML=[['1위','인버터 계통 과전압 정지','7회'],['2위','RTU 통신 끊김','4회'],['3위','인버터 팬·필터 과열','2회']].map(([a,b,c])=>`<li><time>${a}</time><span>${b}</span><span class="tag">${c}</span></li>`).join('');
+  drawReps();
+}
+function drawReps(){
+  const role=$('role').value;
+  $('reps').innerHTML=reps.map((r,i)=>`<li><time>${r.d}</time><span>${r.t}<br><small style="color:var(--mute)">${r.who} · 사진 ${r.ph}장</small></span><span>${r.st==='승인 대기'&&role==='own'?`<button type="button" data-ap="${i}" style="min-height:36px;font-size:14px">승인</button>`:`<span class="tag ${r.st==='승인 완료'?'ok':'warn'}">${r.st}</span>`}</span></li>`).join('');
+  $('repF').style.opacity = role==='own' ? .5 : 1; [...$('repF').elements].forEach(el=>el.disabled = role==='own');
+  $('rcBox').style.opacity = role==='own' ? .5 : 1; $('rcBox').querySelectorAll('button,select').forEach(el=>el.disabled = role==='own');
+  $('rcLog').innerHTML=rcLog.slice(0,4).map(([t,s,g])=>`<li><time>${t}</time><span>${s}</span>${g}</li>`).join('');
 }
 
 const WX = f => f>1.05?'맑음':f>0.85?'구름 조금':f>0.6?'흐림':'비';
@@ -341,7 +411,7 @@ function extras(p, pw, h, data, mo){
   const lossKwh = p.cap*0.6*2.5;
   $('curt').innerHTML = [
     ['12/14','출력제어 지시 11:00~13:30 · 출력 0% · 손실 약 '+fmt(lossKwh,0)+'kWh ('+fmt(lossKwh*PRICE/10000,0)+'만원)','<span class="tag warn">보상 확인</span>'],
-    ['11/23','출력제어 지시 12:00~13:00 · 출력 50%','<span class="tag ok">기록 완료</span>'],
+    ['11/23','출력제어 지시 12:00~13:00 · 출력 50% · 손실 약 '+fmt(p.cap*0.3,0)+'kWh','<span class="tag ok">기록 완료</span>'],
     ['매일 00:00','장치 상태 자동 점검','<span class="tag ok">정상</span>'],
   ].map(([t,s2,g])=>`<li><time>${t}</time><span>${s2}</span>${g}</li>`).join('');
 }
@@ -365,6 +435,16 @@ $('demo').addEventListener('click', ()=>{
 $('mk').addEventListener('click', ()=>{ $('report').textContent=report(); $('report').hidden=false; $('cp').hidden=false; });
 $('cp').addEventListener('click', async ()=>{ try{ await navigator.clipboard.writeText($('report').textContent); $('cp').textContent='복사됨'; }catch{ $('cp').textContent='직접 선택해 복사하세요'; } setTimeout(()=>$('cp').textContent='복사',1800); });
 
+$('alf').addEventListener('click', e=>{ const b=e.target.closest('[data-f]'); if(!b) return; $('alf').dataset.on=b.dataset.f; render(); });
+$('role').addEventListener('change', drawReps);
+$('rcBox').addEventListener('click', e=>{ const b=e.target.closest('[data-rc]'); if(!b) return; const d=new Date(), t=`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`, inv=$('rcInv').value;
+  rcLog.unshift([t,`${inv} ${b.dataset.rc} 명령 보냄`,'<span class="tag">응답 대기</span>']); drawReps();
+  setTimeout(()=>{ rcLog[0]=[t,`${inv} ${b.dataset.rc} (시연)`,'<span class="tag ok">성공 · 알림 보냄</span>']; drawReps(); },1500); });
+$('reps').addEventListener('click', e=>{ const b=e.target.closest('[data-ap]'); if(!b) return; reps[+b.dataset.ap].st='승인 완료'; drawReps(); });
+$('rkP').addEventListener('change', e=>{ $('rkThumbs').innerHTML=''; [...e.target.files].slice(0,6).forEach(f=>{ const im=document.createElement('img'); im.src=URL.createObjectURL(f); im.alt='현장 사진'; im.style.cssText='width:64px;height:64px;object-fit:cover;border-radius:6px'; $('rkThumbs').appendChild(im); }); });
+$('repF').addEventListener('submit', e=>{ e.preventDefault(); const d=new Date(), items=[...e.target.querySelectorAll('input[type=checkbox]:checked')].map(x=>x.parentElement.textContent.trim());
+  reps.unshift({d:`${d.getMonth()+1}/${d.getDate()}`, who:$('role').value==='tech'?'기술팀 (나)':'관리자 (나)', t:(items.join(', ')||'점검')+(($('rkT').value.trim())?' · '+$('rkT').value.trim():''), ph:$('rkP').files.length, st:'승인 대기'});
+  $('rkT').value=''; $('rkP').value=''; $('rkThumbs').innerHTML=''; drawReps(); });
 $('alertF').addEventListener('submit', e=>{ e.preventDefault(); const n=[...e.target.querySelectorAll('input:checked')].length; $('alertMsg').textContent=`저장했습니다 (항목 ${n}개). 샘플 화면이라 실제 문자는 보내지 않습니다.`; $('alertMsg').hidden=false; });
 $('asF').addEventListener('submit', e=>{ e.preventDefault(); const d=new Date(); $('asMsg').textContent=`접수 예시: ${$('asK').value} · ${d.getMonth()+1}/${d.getDate()} 접수 → 담당자 배정 → 방문 일정 안내. 샘플 화면이라 실제로 접수되지는 않습니다.`; $('asMsg').hidden=false; $('asT').value=''; });
 const ro = new ResizeObserver(drawChart); ro.observe($('chart'));
