@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>태양광 EPC 온톨로지 시스템 (초안 미리보기)</title>
+<style>
+:root{--bg:#f7f8f7;--panel:#fff;--ink:#17201e;--mute:#5d6a67;--rule:#dfe5e3;--teal:#0f766e;--warn:#b45309;--bad:#b91c1c}
+@media (prefers-color-scheme:dark){:root{--bg:#121716;--panel:#1a2120;--ink:#e6ecea;--mute:#9aa8a4;--rule:#2c3634;--teal:#2dd4bf;--warn:#f59e0b;--bad:#f87171}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:32px 20px 60px}
+h1{font-size:30px;margin:0 0 6px;letter-spacing:-.02em}
+h2{font-size:19px;margin:34px 0 10px}
+.lead{color:var(--mute);max-width:760px;margin:0}
+.tag{display:inline-block;font-size:12px;font-weight:700;color:var(--warn);border:1px solid var(--warn);border-radius:999px;padding:1px 10px;margin-bottom:10px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);margin:22px 0 6px}
+.kpi{padding:12px 12px 12px 0}.kpi b{display:block;font-size:26px;line-height:1.2}.kpi span{font-size:13px;color:var(--mute)}
+.kpi b.bad{color:var(--bad)}.kpi b.warn{color:var(--warn)}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:18px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.chip{border:1px solid var(--rule);background:var(--panel);color:var(--ink);border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;cursor:pointer;min-height:34px;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed=false]{opacity:.45}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+svg{width:100%;height:auto;display:block}
+svg text{font-size:12px;fill:var(--ink);pointer-events:none}
+svg .n{cursor:pointer}
+svg .n:focus{outline:none}
+svg .n:focus circle,svg .n.sel circle{stroke:var(--ink);stroke-width:3}
+svg line{stroke:var(--rule);stroke-width:1.4}
+svg line.hi{stroke:var(--teal);stroke-width:2.4}
+svg .el{font-size:10.5px;fill:var(--teal);font-weight:600}
+.dt h3{margin:0 0 2px;font-size:18px}
+.dt .ty{font-size:12px;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-size:12px;color:var(--mute);font-weight:600}
+.need{color:var(--warn);font-weight:600}
+.rels a{color:var(--teal);cursor:pointer;text-decoration:underline;background:none;border:0;font:inherit;padding:0}
+.rule{border-left:4px solid var(--rule);padding:10px 14px;margin:10px 0;background:var(--panel);border-radius:0 10px 10px 0}
+.rule.bad{border-color:var(--bad)}.rule.warn{border-color:var(--warn)}.rule.ok{border-color:var(--teal)}
+.rule b{display:block}.rule p{margin:4px 0 0;color:var(--mute);font-size:14px}
+.st{font-size:12px;font-weight:700;margin-left:6px}.st.bad{color:var(--bad)}.st.warn{color:var(--warn)}.st.ok{color:var(--teal)}
+.q{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.q button{font:inherit;font-weight:600;border:1px solid var(--teal);color:var(--teal);background:transparent;border-radius:8px;padding:8px 14px;min-height:44px;cursor:pointer}
+.q button[aria-pressed=true]{background:var(--teal);color:var(--bg)}
+.ans{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:14px 16px;min-height:60px}
+.ans ul{margin:6px 0 0;padding-left:20px}
+.note{font-size:13px;color:var(--mute)}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<main>
+  <span class="tag">초안 · 앱에는 아직 넣지 않음</span>
+  <h1>태양광 EPC 온톨로지 시스템</h1>
+  <p class="lead">현장, 공정, 설비, 서류, 업체, 사람, 인허가, 검사·인증 8개 개념을 연결해 한 번 입력한 정보를 다음 공정에서 다시 쓰고, 서류와 숫자를 자동으로 대조합니다. 아래는 금문철강 현장 모듈 서류 4개로 만든 예시입니다.</p>
+
+  <div class="kpis" id="kpis"></div>
+
+  <h2>개념 지도</h2>
+  <div class="grid">
+    <div class="card">
+      <div class="chips" id="chips"></div>
+      <svg id="map" viewBox="0 0 760 560" role="img" aria-label="개념 지도"></svg>
+      <p class="note" style="margin:6px 0 0">점을 누르면 오른쪽에 정보와 연결이 나옵니다. 가운데 현장에서 화살표를 따라가면 모듈 한 장의 제조사, 인증, 근거 서류까지 이어집니다.</p>
+    </div>
+    <div class="card dt" id="detail" aria-live="polite"></div>
+  </div>
+
+  <h2>자동 점검 결과</h2>
+  <div id="rules"></div>
+
+  <h2>바로 답하는 질문</h2>
+  <div class="q" id="qs"></div>
+  <div class="ans" id="ans" aria-live="polite"></div>
+
+  <h2>종합관리 앱에 넣으면 자동으로 채워지는 것</h2>
+  <div class="card scroll"><table>
+    <thead><tr><th>개념</th><th>앱의 어디에서 가져오나</th><th>직접 입력할 것</th></tr></thead>
+    <tbody>
+      <tr><td>현장</td><td>주소, 면적, 지목, 설비 용량</td><td>현장명</td></tr>
+      <tr><td>공정</td><td>공정표 날짜, 공정 관리 상태</td><td>—</td></tr>
+      <tr><td>설비</td><td>기자재 탭의 모델, 정격, 수량</td><td>시리얼, 실제 설치 수량</td></tr>
+      <tr><td>서류</td><td>인허가·설계·계약·현장 기록 폴더의 서류 목록과 올린 파일</td><td>서류 번호, 발행일, 유효기한, 서류에 적힌 모델·사양</td></tr>
+      <tr><td>업체</td><td>계약 관리의 상대 업체, 기자재 제조사</td><td>수입사, 유통사</td></tr>
+      <tr><td>사람</td><td>—</td><td>현장 PM, 안전관리자, 감리원</td></tr>
+      <tr><td>인허가</td><td>인허가 탭의 해당 항목과 완료 체크</td><td>허가 번호, 허가 용량, 만료일</td></tr>
+      <tr><td>검사·인증</td><td>사용전검사, KS 인증 자리 자동 생성</td><td>인증번호, 검사 용량, 정기심사 기한</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">앱에 넣으면 지금처럼 같은 값을 탭마다 다시 적지 않아도 되고, 서류를 올릴 때마다 점검 결과가 다시 계산됩니다. 확인 후 말씀하시면 앱에 넣겠습니다.</p>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TODAY = new Date();
+
+const T = {
+  site:['현장','#0f766e'], proc:['공정','#2563eb'], eq:['설비','#7c3aed'], doc:['서류','#64748b'],
+  co:['업체','#b45309'], person:['사람','#db2777'], permit:['인허가','#059669'], cert:['검사·인증','#dc2626']
+};
+
+// ---- 예시 데이터: 금문철강 현장 ----
+const N = [
+  {id:'site', t:'site', n:'금문철강 지붕', p:{'주소':'(현장 주소)','설비용량(kW)':'1,204.875','상태':'준공'}},
+  {id:'p1', t:'proc', n:'인허가', p:{'상태':'완료'}},
+  {id:'p2', t:'proc', n:'계통', p:{'상태':'완료'}},
+  {id:'p3', t:'proc', n:'설계', p:{'상태':'완료'}},
+  {id:'p4', t:'proc', n:'조달', p:{'상태':'완료'}},
+  {id:'p5', t:'proc', n:'시공', p:{'상태':'완료'}},
+  {id:'p6', t:'proc', n:'준공', p:{'상태':'진행 중'}},
+  {id:'p7', t:'proc', n:'O&M', p:{'상태':'예정'}},
+  {id:'mod', t:'eq', n:'태양광 모듈', p:{'모델':'TSM-595DEG20C.20','정격(W)':'595','수량':'2,025'}},
+  {id:'trina', t:'co', n:'Trina Solar Co., Ltd', p:{'역할':'제조'}},
+  {id:'stin', t:'co', n:'(주)스틴', p:{'역할':'수입·국내 총판'}},
+  {id:'dist', t:'co', n:'유통사', p:{'역할':'유통','상태':'확인 필요 (발주서·세금계산서로 확인)'}},
+  {id:'epc', t:'co', n:'시공사', p:{'역할':'시공'}},
+  {id:'pm', t:'person', n:'현장 PM', p:{'소속':'시공사','역할':'시공 총괄'}},
+  {id:'perm', t:'permit', n:'발전사업허가', p:{'허가 번호':'','허가 용량(kW)':''}},
+  {id:'use', t:'cert', n:'사용전검사', p:{'검사 용량(kW)':'','결과':''}},
+  {id:'ks', t:'cert', n:'KS 인증 PV0117040', p:{'인증번호':'PV0117040','정기심사 기한':'2025-05-08'}},
+  {id:'carbon', t:'cert', n:'탄소 등급', p:{'상태':'검증 근거를 찾지 못함'}},
+  {id:'d1', t:'doc', n:'모듈 카탈로그', p:{'모델':'TSM-595DEG20C.20','정격(W)':'595','프레임 두께':'35mm'}},
+  {id:'d2', t:'doc', n:'KS 인증서', p:{'모델':'TSM-595DEG20C.20','정기심사 기한':'2025-05-08'}},
+  {id:'d3', t:'doc', n:'KS 시험성적서', p:{'모델':'TSM-595DEG20C.20','프레임 두께':'33mm'}},
+  {id:'d4', t:'doc', n:'자체 성적서', p:{'모델':'TSM-595DEG20C.20'}},
+  {id:'d5', t:'doc', n:'사용전검사 확인증', p:{'보유':'아니오'}},
+  {id:'d6', t:'doc', n:'설비확인서', p:{'보유':'아니오'}},
+];
+const R = [
+  ['site','진행 공정','p6'],['p1','다음 공정','p2'],['p2','다음 공정','p3'],['p3','다음 공정','p4'],['p4','다음 공정','p5'],['p5','다음 공정','p6'],['p6','다음 공정','p7'],
+  ['site','설치 설비','mod'],['site','허가','perm'],['site','검사','use'],
+  ['mod','제조','trina'],['mod','수입','stin'],['mod','유통','dist'],
+  ['mod','인증','ks'],['mod','인증','carbon'],
+  ['ks','근거 서류','d2'],['mod','근거 서류','d1'],['mod','근거 서류','d3'],['mod','근거 서류','d4'],
+  ['p6','필요 서류','d5'],['p6','필요 서류','d6'],['p6','필요 서류','d2'],['p6','필요 서류','d3'],['use','근거 서류','d5'],
+  ['p1','필요 인허가','perm'],['p5','담당자','pm'],['pm','소속','epc'],['p5','담당 업체','epc'],
+];
+const byId = Object.fromEntries(N.map(x=>[x.id,x]));
+const num = v => { const f=parseFloat(String(v??'').replace(/,/g,'')); return isFinite(f)?f:null; };
+
+// ---- 점검 규칙 4개 ----
+function rules(){
+  const out=[];
+  // 1. 용량 일치
+  const m=byId.mod.p, a=num(m['수량'])*num(m['정격(W)'])/1000;
+  const vals=[['설비 수량 × 정격',a,'mod'],['설계 설비용량',num(byId.site.p['설비용량(kW)']),'site'],['허가 용량',num(byId.perm.p['허가 용량(kW)']),'perm'],['사용전검사 용량',num(byId.use.p['검사 용량(kW)']),'use']];
+  const have=vals.filter(v=>v[1]!=null), miss=vals.filter(v=>v[1]==null);
+  const mx=Math.max(...have.map(v=>v[1])), mn=Math.min(...have.map(v=>v[1]));
+  const diff = have.length>1 && (mx-mn)/mx>0.005;
+  out.push({k:'용량 일치', lv: diff?'bad': miss.length?'warn':'ok', ids:vals.map(v=>v[2]),
+    head: diff?'용량이 서로 다릅니다': miss.length?`${miss.map(v=>v[0]).join(', ')}을(를) 넣어야 대조할 수 있습니다`:'모든 용량이 같습니다',
+    body: vals.map(v=>`${v[0]} ${v[1]!=null?v[1].toLocaleString('ko-KR',{maximumFractionDigits:3})+'kW':'(입력 필요)'}`).join(' · ')});
+  // 2. 서류 일치: 같은 설비에 연결된 서류끼리 같은 항목 값 비교
+  const docs = new Set();
+  R.forEach(([s,,o])=>{ if(s==='mod'&&byId[o].t==='doc') docs.add(o); if(s==='mod'&&byId[o].t==='cert') R.forEach(([s2,,o2])=>{ if(s2===o&&byId[o2].t==='doc') docs.add(o2); }); });
+  const keys={};
+  [...docs].forEach(d=>Object.entries(byId[d].p).forEach(([k,v])=>{ (keys[k] ||= []).push([byId[d].n,v]); }));
+  Object.entries(m).forEach(([k,v])=>{ if(keys[k]) keys[k].push(['설비 정보',v]); });
+  const bad = Object.entries(keys).filter(([,l])=>new Set(l.map(x=>x[1])).size>1);
+  out.push({k:'서류 일치', lv: bad.length?'bad':'ok', ids:['mod',...docs],
+    head: bad.length? `${bad.map(b=>b[0]).join(', ')} 값이 서류마다 다릅니다` : '모델명과 사양이 모든 서류에서 같습니다',
+    body: bad.length? bad.map(([k,l])=>`${k}: ${l.map(x=>`${x[0]} ${x[1]}`).join(' / ')}`).join(' · ') : `모델 ${m['모델']}로 ${docs.size}개 서류 일치`});
+  // 3. 기한 알림
+  const due=[];
+  N.forEach(x=>Object.entries(x.p).forEach(([k,v])=>{ if(/만료|유효|기한|심사/.test(k) && /^\d{4}-\d{2}-\d{2}$/.test(v)){ const d=(new Date(v+'T00:00:00')-TODAY)/864e5; if(d<=90) due.push([x,k,v,d]); } }));
+  out.push({k:'기한 알림', lv: due.some(x=>x[3]<0)?'bad': due.length?'warn':'ok', ids:due.map(x=>x[0].id),
+    head: due.length? `${due.length}건이 기한을 넘겼거나 90일 안에 다가옵니다` : '90일 안에 다가오는 기한이 없습니다',
+    body: due.map(([x,k,v,d])=>`${x.n} ${k} ${v} (${d<0?Math.round(-d)+'일 지남':Math.ceil(d)+'일 남음'})`).join(' · ')});
+  // 4. 빠진 서류: 진행 중인 공정에 필요한 서류
+  const cur = N.find(x=>x.t==='proc'&&x.p['상태']==='진행 중');
+  const need = R.filter(([s,p])=>s===cur.id&&p==='필요 서류').map(r=>byId[r[2]]);
+  const missing = need.filter(x=>x.p['보유']==='아니오');
+  out.push({k:'빠진 서류', lv: missing.length?'warn':'ok', ids:[cur.id,...missing.map(x=>x.id)],
+    head: missing.length? `${cur.n} 단계에 필요한 서류 ${need.length}개 중 ${missing.length}개가 없습니다` : `${cur.n} 단계 서류가 모두 있습니다`,
+    body: missing.map(x=>x.n).join(' · ')});
+  return out;
+}
+const RULES = rules();
+
+// ---- 요약 ----
+const nBad = RULES.filter(r=>r.lv==='bad').length, nWarn = RULES.filter(r=>r.lv==='warn').length;
+$('kpis').innerHTML = [[N.length,'개념 (8종)'],[R.length,'관계'],[nBad,'불일치·기한 초과',nBad?'bad':''],[nWarn,'확인 필요',nWarn?'warn':'']]
+  .map(([v,l,c])=>`<div class="kpi"><b class="${c||''}">${v}</b><span>${l}</span></div>`).join('');
+$('rules').innerHTML = RULES.map(r=>`<div class="rule ${r.lv}"><b>${esc(r.k)}<span class="st ${r.lv}">${{bad:'문제',warn:'확인 필요',ok:'정상'}[r.lv]}</span></b><p>${esc(r.head)}</p>${r.body?`<p>${esc(r.body)}</p>`:''}</div>`).join('');
+
+// ---- 개념 지도 ----
+const on = Object.fromEntries(Object.keys(T).map(k=>[k,true]));
+let sel = 'mod';
+const order = ['proc','permit','cert','eq','co','person','doc'];
+const POS = {site:[380,250], p1:[80,50],p2:[180,50],p3:[280,50],p4:[380,50],p5:[480,50],p6:[580,50],p7:[680,50],
+  perm:[640,170], use:[620,280], d5:[700,360], d6:[500,150],
+  pm:[110,170], epc:[110,300],
+  mod:[380,410], trina:[220,500], stin:[340,525], dist:[460,525],
+  d1:[200,380], d3:[250,445], d4:[540,380], ks:[620,450], d2:[700,500], carbon:[560,515]};
+const layout = () => POS;
+function drawMap(){
+  const pos = layout();
+  const vis = x => x.id==='site' || on[x.t];
+  const edges = R.filter(([s,,o])=>vis(byId[s])&&vis(byId[o]));
+  const hi = ([s,,o]) => s===sel||o===sel;
+  let h = edges.filter(e=>!hi(e)).map(([s,,o])=>`<line x1="${pos[s][0]}" y1="${pos[s][1]}" x2="${pos[o][0]}" y2="${pos[o][1]}"/>`).join('');
+  h += edges.filter(hi).map(([s,p,o])=>{ const [x1,y1]=pos[s],[x2,y2]=pos[o]; return `<line class="hi" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><text class="el" x="${(x1+x2)/2}" y="${(y1+y2)/2-4}" text-anchor="middle">${esc(p)}</text>`; }).join('');
+  h += N.filter(vis).map(x=>{ const [cx,cy]=pos[x.id], r=x.id==='site'?26:13, lab=x.n.length>12?x.n.slice(0,11)+'…':x.n;
+    return `<g class="n ${x.id===sel?'sel':''}" data-id="${x.id}" tabindex="0" role="button" aria-label="${esc(T[x.t][0]+' '+x.n)}"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${T[x.t][1]}"/><text x="${cx}" y="${cy+r+14}" text-anchor="middle">${esc(lab)}</text></g>`; }).join('');
+  $('map').innerHTML = h;
+}
+$('chips').innerHTML = Object.entries(T).filter(([k])=>k!=='site').map(([k,[n,c]])=>`<button type="button" class="chip" data-t="${k}" aria-pressed="true"><span class="dot" style="background:${c}"></span>${n}</button>`).join('');
+$('chips').addEventListener('click',e=>{ const b=e.target.closest('[data-t]'); if(!b) return; on[b.dataset.t]=!on[b.dataset.t]; b.setAttribute('aria-pressed',on[b.dataset.t]); drawMap(); });
+const pick = id => { sel=id; drawMap(); drawDetail(); };
+$('map').addEventListener('click',e=>{ const g=e.target.closest('[data-id]'); if(g) pick(g.dataset.id); });
+$('map').addEventListener('keydown',e=>{ const g=e.target.closest('[data-id]'); if(g&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); pick(g.dataset.id); } });
+
+function drawDetail(){
+  const x = byId[sel];
+  const flags = RULES.filter(r=>r.lv!=='ok'&&r.ids.includes(x.id));
+  const out = R.filter(r=>r[0]===x.id), inc = R.filter(r=>r[2]===x.id);
+  const link = id => `<button type="button" class="rels" data-go="${id}"><a>${esc(byId[id].n)}</a></button>`;
+  $('detail').innerHTML = `<span class="ty" style="color:${T[x.t][1]}">${T[x.t][0]}</span><h3>${esc(x.n)}</h3>
+    <table><tbody>${Object.entries(x.p).map(([k,v])=>`<tr><th style="width:42%">${esc(k)}</th><td>${v===''?'<span class="need">입력 필요</span>':esc(v)}</td></tr>`).join('')||'<tr><td class="note">속성 없음</td></tr>'}</tbody></table>
+    ${flags.length?`<p class="note" style="margin-top:10px">${flags.map(f=>`<span class="st ${f.lv}" style="margin:0 8px 0 0">${esc(f.k)}</span>`).join('')}</p>`:''}
+    <h4 style="margin:14px 0 4px;font-size:14px">연결</h4>
+    <table><tbody>${out.map(([,p,o])=>`<tr><td style="width:40%" class="note">→ ${esc(p)}</td><td>${link(o)}</td></tr>`).join('')}${inc.map(([s,p])=>`<tr><td class="note">← ${esc(p)}</td><td>${link(s)}</td></tr>`).join('')}</tbody></table>`;
+}
+$('detail').addEventListener('click',e=>{ const b=e.target.closest('[data-go]'); if(b) pick(b.dataset.go); });
+
+// ---- 질문 ----
+const Q = {
+  '이 현장 모듈의 제조사, 수입사, KS 인증서, 성적서는?': () => {
+    const rel = p => R.filter(r=>r[0]==='mod'&&r[1]===p).map(r=>byId[r[2]]);
+    const ks = rel('인증')[0];
+    return `<ul><li>모델: ${esc(byId.mod.p['모델'])} (${esc(byId.mod.p['정격(W)'])}W, ${esc(byId.mod.p['수량'])}장)</li>
+      <li>제조사: ${rel('제조').map(x=>esc(x.n)).join(', ')}</li><li>수입사: ${rel('수입').map(x=>esc(x.n)).join(', ')}</li>
+      <li>유통사: ${rel('유통').map(x=>esc(x.p['상태']||x.n)).join(', ')}</li>
+      <li>KS 인증: ${esc(ks.p['인증번호'])}, 정기심사 기한 ${esc(ks.p['정기심사 기한'])} → 근거 서류 ${R.filter(r=>r[0]===ks.id).map(r=>esc(byId[r[2]].n)).join(', ')}</li>
+      <li>성적서·카탈로그: ${rel('근거 서류').map(x=>esc(x.n)).join(', ')}</li></ul>`; },
+  '설치한 모듈 수량 × 정격이 허가·검사 용량과 맞는가?': () => ruleAns('용량 일치'),
+  '다음 공정에 필요한 서류 중 빠진 것은?': () => ruleAns('빠진 서류'),
+  '만료가 다가오는 인허가와 인증은?': () => ruleAns('기한 알림'),
+};
+const ruleAns = k => { const r=RULES.find(x=>x.k===k); return `<p style="margin:0"><b>${esc(r.head)}</b></p>${r.body?`<p class="note" style="margin:4px 0 0">${esc(r.body)}</p>`:''}`; };
+$('qs').innerHTML = Object.keys(Q).map((q,i)=>`<button type="button" data-q="${i}" aria-pressed="${i===0}">${esc(q)}</button>`).join('');
+$('qs').addEventListener('click',e=>{ const b=e.target.closest('[data-q]'); if(!b) return; $('qs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b)); $('ans').innerHTML=Object.values(Q)[+b.dataset.q](); });
+$('ans').innerHTML = Object.values(Q)[0]();
+
+drawMap(); drawDetail();
+}
+</script>
+</body>
+</html>
