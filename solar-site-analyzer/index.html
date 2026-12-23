@@ -230,7 +230,7 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
 .boqt input.boqTx[data-ed]{color:var(--teal)}
 .boqt .boqh{font-size:12.5px;color:var(--mute)}
 .boqt .boqh b{color:var(--ink)}
-.boqown{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--ink);margin-top:4px;white-space:nowrap;cursor:pointer}.boqown input{width:18px;height:18px;min-height:0}
+.boqown{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--ink);margin:6px 0 0 4px;padding:4px 8px;border:1px solid var(--rule);border-radius:6px;white-space:nowrap;cursor:pointer}.boqown input{width:18px;height:18px;min-height:0}
 .boqk{display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:12.5px}.boqk select{width:auto;min-height:32px;padding:2px 4px}.boqk input{width:4.5em;text-align:right;min-height:32px;padding:2px 6px}
 .boqb{white-space:nowrap;font-size:12.5px}.boqb input{width:6.2em;text-align:right;min-height:32px;padding:2px 6px;font-variant-numeric:tabular-nums}
 .boqt input.boqUp{width:7.4em;text-align:right;min-height:36px;padding:4px 8px;font-variant-numeric:tabular-nums}
@@ -2360,9 +2360,9 @@ function boqHTML(I){
     : r.u==='식'?'일괄' : r.u==='㎡'?`㎡당 <b>${won(Math.round(r.up))}원</b>` : '';
   const body=L.map(r=>{ let gh=''; if(r.g!==g0){ const sub=L.filter(x=>x.g===r.g).reduce((a,x)=>a+x.amt,0);
       gh=`<tr class="boqg"><td colspan="5">${esc(r.g)}</td><td class="n">${f(sub)}</td><td class="n">${(sub/direct*100).toFixed(1)}%</td></tr>`; } g0=r.g;
-    return gh+`<tr><td><input class="boqTx boqn" data-k="${r.k}" data-f="n" value="${esc(r.n)}" aria-label="품목 이름"${r.txEd?' data-ed="1"':''}><input class="boqTx boqs" data-k="${r.k}" data-f="sp" value="${esc(r.sp)}" aria-label="${esc(r.n)} 규격"></td><td class="n">${won(r.q)}</td><td class="c">${r.u}</td>
+    return gh+`<tr><td><input class="boqTx boqn" data-k="${r.k}" data-f="n" value="${esc(r.n)}" aria-label="품목 이름"${r.txEd?' data-ed="1"':''}><input class="boqTx boqs" data-k="${r.k}" data-f="sp" value="${esc(r.sp)}" aria-label="${esc(r.n)} 규격">${r.k==='grid'?`<label class="boqown"><input type="checkbox" class="boqOwn" data-k="${r.k}"${r.own?' checked':''}> <b>사업주 부담</b> (공사·견적 금액에서 빼기)</label>`:''}</td><td class="n">${won(r.q)}</td><td class="c">${r.u}</td>
       <td class="n"><input class="boqUp${r.edit?' ed':''}" data-k="${r.k}" type="text" inputmode="numeric" value="${won(Math.round(r.up))}" aria-label="${esc(r.n)} 단가 (원)"></td>
-      <td class="boqh">${hint(r)}${r.k==='grid'?`<label class="boqown"><input type="checkbox" class="boqOwn" data-k="${r.k}"${r.own?' checked':''}> 사업주 부담 (공사 금액에서 빼기)</label>`:''}</td><td class="n">${r.own?`<s style="color:var(--mute)">${f(r.full)}</s><div class="note" style="margin:0">사업주 부담</div>`:`<b>${f(r.amt)}</b>`}</td><td class="c">${r.own?'별도':r.cls}</td></tr>`; }).join('');
+      <td class="boqh">${hint(r)}</td><td class="n">${r.own?`<s style="color:var(--mute)">${f(r.full)}</s><div class="note" style="margin:0">사업주 부담</div>`:`<b>${f(r.amt)}</b>`}</td><td class="c">${r.own?'별도':r.cls}</td></tr>`; }).join('');
   const pin=(id,v,l)=>`<input id="${id}" type="number" min="0" max="50" step="0.5" value="${v}" aria-label="${l}" style="width:5em;text-align:right">%`;
   return `<div class="scroll"><table class="boqt"><thead><tr><th>품목 · 규격</th><th class="n">수량</th><th class="c">단위</th><th class="n">단가 (원)</th><th>단가 기준 (원)</th><th class="n">금액 (원)</th><th class="c">구분</th></tr></thead><tbody>${body}</tbody></table></div>
     <details style="margin:10px 0 0"><summary><b>한전 부담금 계산 단가표</b> (표준시설부담금)</summary>
