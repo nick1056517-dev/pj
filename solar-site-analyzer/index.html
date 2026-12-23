@@ -505,7 +505,6 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
     <div class="dstep" id="dsStep1">
       <h3><b>1</b>현장 위치</h3>
       <div id="dsSite"></div>
-      <div class="dsmaps" style="margin-top:6px"><button type="button" class="ghost" id="dsPhotoBtn">현장 사진·위성 지도 넣기</button></div>
     </div>
     <div class="dstep" id="dsStep2">
       <h3><b>2</b>예상 설계 배치도</h3>
@@ -2016,11 +2015,9 @@ let lastDI=null;
 // 1. 현장 위치
 function siteHTML(I){
   const addr=$('addr').value.trim(), pv=$('preview'), img=pv && !pv.hidden && pv.src ? `<img src="${esc(pv.src)}" alt="현장 사진">` : `<div class="ph">왼쪽 '부지 정보'에 위성 지도나 현장 사진을 붙여넣으면 여기에도 나옵니다.</div>`;
-  const q=encodeURIComponent(addr);
   const LANDN={land:'토지 (전·답·잡종지 등)',forest:'임야',farm:'농지',roof:'건물 지붕'};
   const rows=[['주소',addr||'(주소를 입력하세요)'],['지역',I.region],['부지 종류',LANDN[I.land]||$('land').selectedOptions?.[0]?.textContent||I.land],['면적',I.area?`${won(I.area)} ㎡ (${won(Math.round(I.area/3.3058))}평)`:'-'],['지형',I.roof?'지붕':({flat:'평탄',mild:'완경사',steep:'급경사'}[I.terrain]||I.terrain)],['위도·방위',`약 ${I.D.lat}° · 정남향 가정`],['예상 용량',`${won(I.cap)} kW`]];
   return `<div class="dssite"><div><table class="stack"><tbody>${rows.map(([k,v])=>`<tr><td style="width:7.5em;color:var(--mute)">${k}</td><td>${esc(String(v))}</td></tr>`).join('')}</tbody></table>
-    <div class="dsmaps">${addr?`<a href="https://map.kakao.com/?q=${q}" target="_blank" rel="noopener">카카오맵 위성</a><a href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">네이버지도</a>`:''}<a href="https://www.eum.go.kr/web/am/amMain.jsp" target="_blank" rel="noopener">토지이음 (용도지역)</a></div>
     <p class="note" style="margin-top:8px">현장 확인할 것: 진입로 폭, 주변 산·건물·수목 그림자, 배수 방향, 가까운 한전 전주·선로 위치.</p></div>${img}</div>`;
 }
 // 3. 전기 설계: 단선 결선 개념도
@@ -2256,7 +2253,7 @@ function dsSpecSync(I){
 }
 document.querySelectorAll('#dsSpec [data-mirror]').forEach(m=>m.addEventListener(m.tagName==='SELECT'?'change':'input',()=>{ const src=$(m.dataset.mirror); src.value=m.value; for(const t of ['input','change']) src.dispatchEvent(new Event(t,{bubbles:true})); }));
 const dsRe = () => { if(lastDI){ $('dsPlan').dataset.h=''; renderDesign(lastDI); if(typeof dwLast!=='undefined' && dwLast) dwRun(); } };
-$('dsPhotoBtn').addEventListener('click',()=>$('file').click());
+
 // ---------- 도면 경계선(분홍) 기준 모듈 배치 ----------
 // 도면 이미지에서 지정한 색의 선을 찾고, 선으로 둘러싸인 가장 큰 안쪽 영역에 구조물 열을 남쪽(아래)부터 채웁니다.
 let dwSrc='', dwLast=null;
