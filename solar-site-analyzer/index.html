@@ -392,6 +392,18 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
     <label for="kwCost">공사비 (원/kW, 예비비 포함)</label>
     <input id="kwCost" type="number" step="10000" min="0" placeholder="비우면 자동">
     <p class="note" style="margin:4px 0 0">한 칸만 넣으면 모듈·인버터·구조물·전기·토목 등은 기본 비율대로 자동으로 나뉩니다. 비워 두면 부지 조건에 맞춘 기본값을 씁니다.</p>
+    <label for="modWp" style="margin-top:12px">모듈 가격 (원/Wp)</label>
+    <input id="modWp" type="number" step="5" min="0" placeholder="비우면 기본 공사비 그대로">
+    <p class="note" id="modWpNote" style="margin:4px 0 0">견적받은 모듈 가격을 넣으면, 기본 공사비 안의 모듈 가격과의 차이만큼 공사비가 늘거나 줍니다.</p>
+    <details style="margin-top:8px"><summary style="font-size:14px">등급별 모듈 가격 (수익 비교표용)</summary>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:6px">
+        <div><label for="mw1">1등급</label><input id="mw1" type="number" step="5" min="0" placeholder="위 값"></div>
+        <div><label for="mw2">2등급</label><input id="mw2" type="number" step="5" min="0" placeholder="위 값"></div>
+        <div><label for="mw3">3등급</label><input id="mw3" type="number" step="5" min="0" placeholder="위 값"></div>
+        <div><label for="mw4">4등급</label><input id="mw4" type="number" step="5" min="0" placeholder="위 값"></div>
+      </div>
+      <p class="note" style="margin:4px 0 0">원/Wp. 비워 두면 위 '모듈 가격'(또는 기본값)을 씁니다. 수익성 탭의 등급별 비교표에만 쓰입니다.</p>
+    </details>
   </details>
   <div id="unitBox" hidden></div>
 </aside>
@@ -668,7 +680,7 @@ function inputs(){
   D.strings = strings; D.perInv = nInv ? Math.ceil(strings/nInv) : 0;
   return {D, eq, land, roof, area, terrain, civil:$('civil').value, perKw, capAuto, cap, region:REGIONS[ri][0], hrs, w,
     tenure:$('tenure').value, landCost:num('landCost')||0, smp:num('smp')||0, rec:num('rec')||0, mode:$('saleMode').value, bidP:num('bidP')||0, cft:+$('cfp').value||4, cfp:CF_TIER[+$('cfp').value||4][0], curt:Math.min(50,Math.max(0,num('curt')||0))/100,
-    ltv:(num('ltv')||0)/100, rate:(num('rate')||0)/100, tenor:Math.max(1,num('tenor')||1), disc:(num('disc')||0)/100, u, kwCost:Math.max(0,num('kwCost')||0), start:$('start').value};
+    ltv:(num('ltv')||0)/100, rate:(num('rate')||0)/100, tenor:Math.max(1,num('tenor')||1), disc:(num('disc')||0)/100, u, kwCost:Math.max(0,num('kwCost')||0), modWp:Math.max(0,num('modWp')||0), mwg:{1:num('mw1')||0,2:num('mw2')||0,3:num('mw3')||0,4:num('mw4')||0}, start:$('start').value};
 }
 
 const isJeju = I => /제주/.test(I.region||'');
@@ -677,17 +689,17 @@ function gradeTable(I,C,F){
   if (I.mode!=='contract') return `<p class="note" style="margin:0 0 14px">판매 방식을 '2027 장기계약(20년 고정가격)'으로 바꾸면 탄소 등급(1~4등급)별 수익 비교표가 여기에 나옵니다.</p>`;
   const cap = BID_CAP[isJeju(I)?'jeju':'land'], auto = $('bidAuto')?.checked;
   const R = [1,2,3,4].map(t=>{
-    const J = {...I, cft:t, cfp:CF_TIER[t][0], bidP: auto ? Math.floor(cap*(1-(BID_DISC[t]??0))) : I.bidP};
-    const f = finance(J,C), tot = f.rows.reduce((a,r)=>a+r.rev,0), eq = f.rows.at(-1).cum;
-    return {t, bid:Math.min(J.bidP,cap), cfp:J.cfp, fx:fixedMWh(J), y1:f.rows[0].rev, tot, eq, irr:f.eIrr, dscr:f.minDscr, sc:CF_TIER[t][1]};
+    const J = {...I, cft:t, cfp:CF_TIER[t][0], bidP: auto ? Math.floor(cap*(1-(BID_DISC[t]??0))) : I.bidP, modWp: I.mwg?.[t] || I.modWp};
+    const Cj = costs(J), f = finance(J,Cj), tot = f.rows.reduce((a,r)=>a+r.rev,0), eq = f.rows.at(-1).cum;
+    return {t, wp: J.modWp || Cj.baseModWp, capex: Cj.total, bid:Math.min(J.bidP,cap), cfp:J.cfp, fx:fixedMWh(J), y1:f.rows[0].rev, tot, eq, irr:f.eIrr, dscr:f.minDscr, sc:CF_TIER[t][1]};
   });
   const base = R[3];
   const d = v => v>0 ? `+${mil(v)}` : v<0 ? `−${mil(-v)}` : '—';
   return `<h3>탄소 등급별 발전 수익 비교 <span class="note" style="font-weight:400">(${won(I.cap)}kW, 20년 고정가격)</span></h3>
-   <div class="scroll" style="margin-bottom:6px"><table class="gradet"><thead><tr><th>모듈 등급</th><th class="n">입찰가<br><small>원/MWh</small></th><th class="n">탄소 우대<br><small>원/MWh</small></th><th class="n">20년 고정단가<br><small>원/MWh</small></th><th class="n">1년차 매출<br><small>백만원</small></th><th class="n">20년 매출<br><small>백만원</small></th><th class="n">4등급 대비<br><small>20년, 백만원</small></th><th class="n">20년 누적<br>자기자본CF</th><th class="n">자기자본<br>IRR</th><th class="n">최소<br>DSCR</th><th class="n">입찰<br>탄소점수</th></tr></thead><tbody>
-   ${R.map(r=>`<tr${r.t===I.cft?' class="cur"':''}><td><b>${r.t}등급</b>${r.t===I.cft?' <small class="note">지금 선택</small>':''}</td><td class="n">${won(r.bid)}</td><td class="n">${r.cfp?'+'+won(r.cfp):'—'}</td><td class="n">${won(r.fx)}</td><td class="n">${mil(r.y1)}</td><td class="n">${mil(r.tot)}</td><td class="n"><b>${d(r.tot-base.tot)}</b></td><td class="n">${eok(r.eq)}</td><td class="n">${pct(r.irr)}</td><td class="n">${isFinite(r.dscr)?r.dscr.toFixed(2)+'배':'—'}</td><td class="n">${r.sc}점</td></tr>`).join('')}
+   <div class="scroll" style="margin-bottom:6px"><table class="gradet"><thead><tr><th>모듈 등급</th><th class="n">모듈 가격<br><small>원/Wp</small></th><th class="n">공사비<br><small>백만원</small></th><th class="n">입찰가<br><small>원/MWh</small></th><th class="n">탄소 우대<br><small>원/MWh</small></th><th class="n">20년 고정단가<br><small>원/MWh</small></th><th class="n">1년차 매출<br><small>백만원</small></th><th class="n">20년 매출<br><small>백만원</small></th><th class="n">4등급 대비<br><small>20년, 백만원</small></th><th class="n">20년 누적<br>자기자본CF</th><th class="n">자기자본<br>IRR</th><th class="n">최소<br>DSCR</th><th class="n">입찰<br>탄소점수</th></tr></thead><tbody>
+   ${R.map(r=>`<tr${r.t===I.cft?' class="cur"':''}><td><b>${r.t}등급</b>${r.t===I.cft?' <small class="note">지금 선택</small>':''}</td><td class="n">${won(Math.round(r.wp))}</td><td class="n">${mil(r.capex)}${r.capex!==base.capex?`<div class="note">${r.capex>base.capex?'+':'−'}${mil(Math.abs(r.capex-base.capex))}</div>`:''}</td><td class="n">${won(r.bid)}</td><td class="n">${r.cfp?'+'+won(r.cfp):'—'}</td><td class="n">${won(r.fx)}</td><td class="n">${mil(r.y1)}</td><td class="n">${mil(r.tot)}</td><td class="n"><b>${d(r.tot-base.tot)}</b></td><td class="n">${eok(r.eq)}</td><td class="n">${pct(r.irr)}</td><td class="n">${isFinite(r.dscr)?r.dscr.toFixed(2)+'배':'—'}</td><td class="n">${r.sc}점</td></tr>`).join('')}
    </tbody></table></div>
-   <p class="note" style="margin:0 0 16px">1등급과 4등급의 20년 매출 차이는 <b>${mil(R[0].tot-base.tot)}백만원</b>(연평균 약 ${mil((R[0].tot-base.tot)/20)}백만원)입니다. 탄소 우대(1등급 +16,000·2등급 +7,000원/MWh)는 2026년 2차 공고 기준이고, 등급별 입찰가는 ${auto?`상한 ${won(cap)}원에서 1등급 0%·2등급 −1%·3등급 −2%·4등급 −3%로 낮춘 <b>가정</b>`:'왼쪽에 넣은 입찰가를 모든 등급에 똑같이 적용'}입니다. 등급별 모듈 가격 차이는 반영하지 않았으니, 1등급 모듈이 비싸면 그만큼 공사비를 늘려 비교하세요.</p>`;
+   <p class="note" style="margin:0 0 16px">1등급과 4등급의 20년 매출 차이는 <b>${mil(R[0].tot-base.tot)}백만원</b>(연평균 약 ${mil((R[0].tot-base.tot)/20)}백만원)입니다. 탄소 우대(1등급 +16,000·2등급 +7,000원/MWh)는 2026년 2차 공고 기준이고, 등급별 입찰가는 ${auto?`상한 ${won(cap)}원에서 1등급 0%·2등급 −1%·3등급 −2%·4등급 −3%로 낮춘 <b>가정</b>`:'왼쪽에 넣은 입찰가를 모든 등급에 똑같이 적용'}입니다. ${[1,2,3,4].some(t=>I.mwg?.[t]) ? `모듈 가격은 왼쪽 '등급별 모듈 가격'을 반영해 공사비를 등급마다 다시 계산했습니다. 1등급과 4등급의 20년 누적 자기자본CF 차이는 <b>${eok(R[0].eq-base.eq)}</b>입니다.` : `등급별 모듈 가격은 아직 같게 두었습니다. 왼쪽 공사비 아래 '등급별 모듈 가격'에 견적가(원/Wp)를 넣으면 공사비 차이까지 반영됩니다.`}</p>`;
 }
 const fixedMWh = I => Math.min(I.bidP, BID_CAP[isJeju(I)?'jeju':'land']) + I.cfp;   // 20년 고정가격: REC 가중치 없음
 const unitPrice = I => I.mode==='contract' ? fixedMWh(I)/1000 : I.smp + I.rec/1000*I.w;
@@ -702,10 +714,13 @@ function costs(I){
   items.push({k:'cont', n:`예비비 (${CONTINGENCY*100}%)`, per: sub*CONTINGENCY/Math.max(I.cap,1), amt: sub*CONTINGENCY});
   const autoKw = sub*(1+CONTINGENCY)/Math.max(I.cap,1);
   if (I.kwCost>0){ const f = I.kwCost/autoKw; items.forEach(x=>{ x.per*=f; x.amt*=f; }); }
+  // 모듈 가격(원/Wp)을 넣으면 기본 공사비 안의 모듈 가격과의 차이만큼 더하거나 뺌
+  const mod = items.find(x=>x.k==='module'), baseModKw = mod ? mod.per : 0; let modAdd = 0;
+  if (I.modWp>0 && mod){ const per = I.modWp*1000; modAdd = (per-mod.per)*I.cap; mod.per = per; mod.amt = per*I.cap; }
   const total = items.reduce((s,x)=>s+x.amt,0);
   items.forEach(x=>x.share = total? x.amt/total : 0);
   const landBuy = 0;
-  return {items, total, landBuy, autoKw, manual: I.kwCost>0};
+  return {items, total, landBuy, autoKw, manual: I.kwCost>0, modAdd, baseModWp: baseModKw/1000};
 }
 
 function irr(cf){
@@ -791,7 +806,7 @@ function render(){
   try{ segSync(); }catch(e){}
   try{ const I0=inputs(); const lease=I0.tenure==='lease', fr=I0.land==='forest', fm=I0.land==='farm';
     $('segInfo').innerHTML = `<b>${I0.roof?(lease?'지붕 임대형':'자가 지붕형'):(lease?'토지 임대형':'자가 토지형')}</b> · ${I0.mode==='contract'?'20년 고정가격':`REC 가중치 ${I0.w} (${I0.roof?'건축물 이용':fr?'임야':'일반부지'})`} · ${I0.roof?'구조안전 확인, 토목 없음':'개발행위허가'+(fm?'·농지전용':'')+(fr?'·산지전용':'')+', 토목 포함'} · ${lease?`임대료 kW당 ${won(I0.landCost)}원/년`:'임대료 없음'}`; }catch(e){}
-  try{ const I0=inputs(); const C0=costs({...I0,kwCost:0}); $('kwCost').placeholder=`자동 ${won(Math.round(C0.autoKw/1000)*1000)}`; }catch(e){}
+  try{ const I0=inputs(); const C0=costs({...I0,kwCost:0}); $('kwCost').placeholder=`자동 ${won(Math.round(C0.autoKw/1000)*1000)}`; const C1=costs({...I0,modWp:0}); $('modWp').placeholder=`기본 ${won(Math.round(C1.baseModWp))}원/Wp (비우면 그대로)`; }catch(e){}
   try{ const I0=inputs(); const cap=BID_CAP[isJeju(I0)?'jeju':'land']; $('fixOut').textContent = `→ 적용 고정가격 ${won(Math.round(fixedMWh(I0)))}원/MWh (${(fixedMWh(I0)/1000).toFixed(1)}원/kWh)`+(I0.bidP>cap?` · 입찰가격이 상한 ${won(cap)}원을 넘어 상한으로 계산`:''); }catch(e){}
   const I=inputs(), C=costs(I), F=finance(I,C), P=permits(I), S=schedule(I);
   lastCalc={I,C,F,P,S};
@@ -830,6 +845,7 @@ function render(){
    <tr class="tot"><td>공사비 합계</td><td class="n">100%</td><td class="n">${won(C.total/Math.max(I.cap,1))}</td><td class="n">${mil(C.total)}</td></tr>
    
    </tbody></table>
+   ${C.modAdd?`<p class="note"><b>모듈 가격 반영</b>: 기본 공사비 안의 모듈 ${won(Math.round(C.baseModWp))}원/Wp → 입력 ${won(I.modWp)}원/Wp, 공사비 ${C.modAdd>0?'+':'−'}${mil(Math.abs(C.modAdd))}백만원.</p>`:''}
    <p class="note">${C.manual?`입력한 공사비 kW당 ${won(I.kwCost)}원을 위 비율대로 나눴습니다 (자동 계산값은 kW당 ${won(C.autoKw)}원).`:`왼쪽 '공사비' 칸이 비어 있어 부지 조건에 맞춘 기본값(kW당 ${won(C.autoKw)}원)을 썼습니다. kW당 금액 한 칸만 넣으면 항목별 금액이 같은 비율로 바뀝니다.`} 토목비는 난이도(${({low:'낮음',mid:'보통',high:'높음'})[I.civil]})${I.terrain==='steep'?'와 급경사':''}를 반영했습니다. 지붕형은 토목비가 없고 지붕용 구조물 단가를 씁니다.</p>`;
 
   renderEquip(I);
