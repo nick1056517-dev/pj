@@ -93,6 +93,7 @@ button:disabled{opacity:.5;cursor:default}
 .bkh{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:4px}.bkh li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}.bkh button{min-height:32px;padding:2px 10px;font-size:13px}
 .dwbox{border:1px solid var(--rule);border-left:4px solid #e0409a;border-radius:8px;padding:12px 14px;margin:16px 0 0;background:var(--panel)}
 #dwOut svg{width:100%;height:auto;display:block;margin-top:10px;border:1px solid var(--rule);border-radius:6px;background:#fff}
+.cdside img{width:100%;border:1px solid var(--rule);border-radius:6px;margin-top:6px;background:#fff}
 .drop{border:2px dashed var(--rule);border-radius:10px;padding:14px;text-align:center;cursor:pointer;display:block;color:var(--mute);font-size:14px;margin:0}
 .drop img{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:6px;margin-bottom:8px}
 .drop.over{border-color:var(--teal)}
@@ -318,6 +319,12 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
   <button id="hrsBtn" type="button" class="ghost" style="width:100%;margin-top:8px" hidden>주소로 부지 정보 자동 조사 (AI 웹 검색)</button>
   <div class="status" id="hrsStatus"></div>
   <div class="ai" id="hrsBox"></div>
+  <div class="cdside" id="cdSide">
+    <label style="margin:10px 0 2px">2차 분석: 지적도 (PDF·이미지)</label><p class="note" style="margin:0 0 6px">1차로 주소로 조사한 뒤, 지적도를 넣으면 AI가 지번·지목·도로·필지 모양을 읽어 1차 결과와 대조하고, 그 필지 경계로 모듈을 배치합니다.</p>
+    <button type="button" class="ghost" id="cdSideBtn" style="width:100%">지적도 넣기</button>
+    <div class="status" id="cdSideSt"></div>
+    <div class="ai" id="cdSideBox"></div>
+  </div>
   <p class="note" id="addrNote">주소를 넣으면 지역이 자동으로 골라지고, 주소를 다 쓰면(Enter 또는 2초 뒤) 지목·면적·지형·토지 비용·조례·발전시간을 자동으로 찾아 채웁니다. 청록색 칸이 AI가 채운 값입니다. 사진을 붙여넣으면 바로 분석해 지형을 다시 판단합니다. 지도에서 위성(스카이뷰) 화면을 캡처해 아래에 <b>Ctrl+V</b>로 붙여넣으세요. 지목·면적은 토지이음에서 주소를 붙여넣어 확인합니다.</p>
   <label class="drop" id="drop" for="file">
     <img id="preview" alt="" hidden>
@@ -2304,6 +2311,7 @@ async function dwRun(){
     if(!cad && (M.nLine<20 || !M.nIn)){ $('dwMsg').textContent=`도면에서 ${colN} 선을 찾지 못했습니다. 선 색을 바꿔 보거나, 선을 더 진하게 그린 이미지를 올려 주세요.`; $('dwOut').innerHTML=''; return; }
     const len=+$('dwLen').value||0, cdA=+$('cdArea').value||0; let mpp, how;
     if(cad && cdA>0){ mpp=Math.sqrt(cdA/M.nIn); how=`필지 = 토지대장 면적 ${won(cdA)}㎡로 맞춤`; }
+    else if(cad && I.area>0){ mpp=Math.sqrt(I.area/M.nIn); how=`필지 = 부지 면적 ${won(I.area)}㎡로 맞춤`; }
     else if(!cad && len>0){ mpp=len/M.w; how=`도면 가로 ${len}m 기준`; }
     else if(I.area>0){ mpp=Math.sqrt(I.area/M.nIn); how=`선 안쪽 = 부지 면적 ${won(I.area)}㎡로 맞춤`; }
     else { $('dwMsg').textContent = cad ? '축척을 알 수 없습니다. 토지대장 면적을 넣어 주세요.' : '축척을 알 수 없습니다. 도면 가로 실제 길이(m)나 왼쪽 부지 면적을 넣어 주세요.'; return; }
@@ -2381,7 +2389,8 @@ async function cdTake(f){
   $('dwMsg').textContent='지적도를 저장하는 중…';
   try{ if(!fassets) throw 0; const a=await fassets.upload(new File([blob], blob.type==='image/png'?'지적도.png':'지적도.jpg', {type:blob.type||'image/jpeg'})); dsSet('cdImg', a.url||('/_blob/'+a.id)); cdTmp=''; }
   catch{ dsSet('cdImg',null); cdTmp=URL.createObjectURL(blob); }
-  dsSet('cdPt',null); dwRun();
+  dsSet('cdPt',null); cdSideDraw(); dwRun();
+  return blob;
 }
 function dwModeUI(){
   document.querySelectorAll('#dwMode button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===dwMode)));
@@ -2391,6 +2400,37 @@ function dwModeUI(){
 }
 document.querySelectorAll('#dwMode button').forEach(b=>b.addEventListener('click',()=>{ dwMode=b.dataset.m; dsSet('dwMode',dwMode); dwModeUI(); $('dwOut').innerHTML=''; dwLast=null; $('dwMsg').textContent=''; }));
 $('cdUp').addEventListener('click',()=>$('cdFile').click());
+// 부지 정보(왼쪽)의 지적도 칸: 올리면 설계 쪽 지적도 모드로 넘기고, AI가 지적도를 읽어 주소·면적과 대조
+let cdFrom='';
+$('cdSideBtn').addEventListener('click',()=>{ cdFrom='side'; $('cdFile').click(); });
+function cdSideDraw(){ const st=dsGet(), src=st.cdImg||cdTmp; const b=$('cdSideBtn'); b.textContent = src ? '지적도 바꾸기' : '지적도 넣기';
+  const old=$('cdSide').querySelector('img'); if(old) old.remove(); if(src){ const im=document.createElement('img'); im.src=src; im.alt='지적도'; $('cdSideSt').after(im); }
+  if(st.cdAi) cdAiShow(st.cdAi); else $('cdSideBox').classList.remove('show'); }
+async function cdAnalyze(blob){
+  const box=$('cdSideBox');
+  if(!sample){ $('cdSideSt').textContent='AI 기능이 연결되지 않아 지적도 읽기는 할 수 없습니다. 설계 탭에서 필지를 눌러 배치하세요.'; return; }
+  $('cdSideSt').textContent='2차 분석: AI가 지적도를 읽고 1차(주소) 결과와 대조하는 중…';
+  const addr=$('addr').value.trim(), area=num('area')||0, land=$('land').selectedOptions?.[0]?.textContent||'';
+  const prompt=`이 이미지는 한국의 지적도(지적도 등본 또는 토지이음 지적도 화면)입니다. 화면에 보이는 것만 읽고, 보이지 않으면 null로 두세요. 추측하지 마세요.
+앱에 입력된 정보: 주소 "${addr||'없음'}", 면적 ${area?area+'㎡':'없음'}, 지목 "${land}".
+JSON만 답하세요:
+{"parcel":"대상 필지 지번(예: 360 또는 360-1)","jimok":"지번 옆 지목 글자(전·답·임·대·잡 등)","scale":"축척(예: 1/1200) 또는 null","address":"도면에 적힌 소재지","neighbors":["주변에 보이는 지번 최대 6개"],"road":"도로(지목 '도')와 접해 있는지와 방향 한 줄 또는 null","shape":"필지 모양과 대략 방향 한 줄","match":"앱 주소와 도면 지번·소재지가 같은지: 일치|불일치|확인 불가","matchNote":"근거 한 줄","cautions":["배치·인허가에 주의할 점 최대 3개, 짧게"],"pick":{"fx":0~1 사이 대상 필지 중심의 가로 위치,"fy":0~1 사이 세로 위치} 또는 null}`;
+  try{
+    const r=await sample.json(prompt,{images:[blob]}); if(!r||typeof r!=='object') throw 0;
+    dsSet('cdAi',r); cdAiShow(r);
+    if(r.pick && +r.pick.fx>0 && +r.pick.fx<1 && +r.pick.fy>0 && +r.pick.fy<1 && !dsGet().cdPt){ dsSet('cdPt',{fx:+r.pick.fx,fy:+r.pick.fy}); }
+    $('cdSideSt').textContent='지적도를 읽었습니다. 설계 탭 2단계에 대상 필지 기준 배치가 나옵니다.';
+    dwRun();
+  }catch(e){ console.warn(e); $('cdSideSt').textContent='지적도를 읽지 못했습니다. 설계 탭에서 필지를 직접 눌러 배치하세요.'; }
+}
+function cdAiShow(r){
+  const box=$('cdSideBox'); box.classList.add('show');
+  const mt=r.match==='일치'?'<span class="tag">주소 일치</span>':r.match==='불일치'?'<span class="tag" style="background:var(--bad);color:#fff">주소 불일치</span>':'<span class="tag">주소 확인 불가</span>';
+  const li=(k,v)=>v?`<li>${k}: ${esc(String(v))}</li>`:'';
+  box.innerHTML=`<b>2차 분석 (지적도)</b>${mt}<ul>${li('대상 지번',r.parcel)}${li('지목',r.jimok)}${li('축척',r.scale)}${li('소재지',r.address)}${li('도로',r.road)}${li('모양',r.shape)}${(r.neighbors||[]).length?li('주변 지번',r.neighbors.join(', ')):''}</ul>
+    ${r.matchNote?`<p class="note" style="margin:6px 0 0">${esc(r.matchNote)}</p>`:''}${(r.cautions||[]).length?`<p style="margin:6px 0 0"><b>주의</b></p><ul>${r.cautions.map(c=>`<li>${esc(String(c))}</li>`).join('')}</ul>`:''}
+    <p class="note" style="margin:6px 0 0">AI가 도면 글자를 읽은 결과라 틀릴 수 있습니다. 면적은 토지대장 값을 쓰세요.</p>`;
+}
 $('cdEum').addEventListener('click',async()=>{
   const a=$('addr').value.trim();
   window.open('https://www.eum.go.kr/web/am/amMain.jsp','_blank','noopener');
@@ -2399,7 +2439,7 @@ $('cdEum').addEventListener('click',async()=>{
   $('cdAddr').innerHTML = ok ? `주소 <b>${esc(a)}</b>를 복사했습니다. 토지이음 첫 화면의 토지이용계획 주소 검색창에 붙여넣기(Ctrl+V)만 하세요. 나온 지적도 화면을 캡처해 '지적도 올리기'로 올리면 됩니다.`
     : `토지이음 검색창에 이 주소를 넣으세요: <b>${esc(a)}</b> (복사가 막혀 있어 직접 선택해 복사해 주세요)`;
 });
-$('cdFile').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; try{ await cdTake(f); }catch(err){ console.warn(err); $('dwMsg').textContent='지적도를 열지 못했습니다. 이미지(PNG·JPG)로 저장해서 올려 보세요.'; } });
+$('cdFile').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; try{ dwMode='cad'; dsSet('dwMode','cad'); dwModeUI(); dsSet('cdAi',null); const blob=await cdTake(f); cdFrom=''; cdAnalyze(blob); }catch(err){ $('cdSideSt').textContent='지적도를 열지 못했습니다. 이미지(PNG·JPG)로 저장해서 올려 보세요.'; console.warn(err); $('dwMsg').textContent='지적도를 열지 못했습니다. 이미지(PNG·JPG)로 저장해서 올려 보세요.'; } });
 $('cdArea').addEventListener('change',()=>{ dsSet('cdArea',$('cdArea').value); if(dwLast) dwRun(); });
 $('dwRun').addEventListener('click',dwRun);
 $('dwUp').addEventListener('click',()=>$('dwFile').click());
@@ -2413,7 +2453,7 @@ $('dwFile').addEventListener('change',async e=>{ const f=e.target.files[0]; e.ta
 for (const id of ['dwLen','dwSb']) $(id).addEventListener('change',()=>{ dsSet(id,$(id).value); if(dwLast) dwRun(); });
 $('dwCol').addEventListener('change',()=>{ dsSet('dwCol',$('dwCol').value); if(dwLast) dwRun(); });
 setTimeout(()=>{ try{ dwRestore(); }catch{} },0);
-function dwRestore(){ const st=dsGet(); dwMode=st.dwMode||'pink'; dwModeUI(); $('cdArea').value=st.cdArea||''; $('dwLen').value=st.dwLen||''; $('dwSb').value=st.dwSb||''; $('dwCol').value=st.dwCol||'pink'; $('dwOut').innerHTML=''; dwLast=null;
+function dwRestore(){ const st=dsGet(); dwMode=st.dwMode||'pink'; dwModeUI(); try{ cdSideDraw(); }catch{} $('cdArea').value=st.cdArea||''; $('dwLen').value=st.dwLen||''; $('dwSb').value=st.dwSb||''; $('dwCol').value=st.dwCol||'pink'; $('dwOut').innerHTML=''; dwLast=null;
   $('dwMsg').textContent = st.dwRes ? `지난 배치: ${won(st.dwRes.n)}장 (${won(Math.round(st.dwRes.kw))}kWp). '경계 기준으로 배치하기'를 누르면 다시 그립니다.` : ''; }
 document.querySelectorAll('.dsview button').forEach(b=>b.addEventListener('click',()=>{ dsView=b.dataset.v; document.querySelectorAll('.dsview button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); $('dsPick').hidden = dsView!=='2d'; dsRe(); }));
 document.querySelectorAll('#dsStr button').forEach(b=>b.addEventListener('click',()=>{ dsSet('str',b.dataset.s); $('dsKg').value=''; $('dsWonKg').value=''; dsRe(); }));
