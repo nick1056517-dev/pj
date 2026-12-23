@@ -113,6 +113,7 @@ input.auto,select.auto{border-color:var(--teal);background:var(--tealbg)}
 #pvBody .pdfpages canvas{background:#fff;display:block}
 #pvBody iframe{width:100%;height:72vh;border:1px solid var(--rule);border-radius:6px;background:#fff}
 #pvBody pre{max-height:72vh;overflow:auto;white-space:pre-wrap;background:var(--panel);padding:12px;border-radius:6px}
+.btnlink.drv{gap:5px;min-height:36px;padding:6px 12px;font-size:13px;background:var(--teal);color:var(--bg);border-radius:8px;text-decoration:none;display:inline-flex;align-items:center}
 .doc.flash{outline:3px solid var(--teal);outline-offset:2px;border-radius:6px;transition:outline-color .3s}
 .files .pv{font:inherit;font-size:14px;min-height:0;padding:0;border:0;background:none;color:var(--teal);text-decoration:underline;cursor:pointer;text-align:left}
 #lawDlg h3{font-size:17px;margin:0 32px 10px 0}
@@ -2001,7 +2002,7 @@ function folderHTML(p, done, doneLabel){
     const fs = FILES.filter(f=>f.permit===p.n && f.doc===d);
     return `<div class="doc ${fs.length?'has':''}"><span class="dot" aria-hidden="true"></span>
       <div><span>${esc(d)}</span>${fs.length?`<div class="files">${fs.map(f=>`<span><button type="button" class="pv" data-pv="${esc(f.id)}" title="바로 보기">${esc(f.name)}</button><small class="note">${esc(fsize(f.size||0))}</small>${f.driveId?`<a href="https://drive.google.com/file/d/${encodeURIComponent(f.driveId)}/view" target="_blank" rel="noopener" style="font-size:12px">드라이브</a>`:''}${canUp?`<button type="button" class="del" data-del="${esc(f.id)}">삭제</button>`:''}</span>`).join('')}</div>`:''}</div>
-      <span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${d!==EXTRA?`<button type="button" class="ghost" data-form="${p.ck}|${j}">샘플 서류</button>`:''}<button type="button" class="ghost" data-up="${p.ck}|${j}" ${canUp?'':'aria-disabled="true"'}>올리기</button>${fs.length?`<button type="button" data-pv="${esc(fs[fs.length-1].id)}" title="가장 최근에 올린 파일 보기">확인</button>`:`<button type="button" class="ghost" disabled title="아직 올린 파일이 없습니다">확인</button>`}</span></div>`;
+      <span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${d!==EXTRA?`<button type="button" class="ghost" data-form="${p.ck}|${j}">샘플 서류</button>`:''}<button type="button" class="ghost" data-up="${p.ck}|${j}" ${canUp?'':'aria-disabled="true"'}>올리기</button>${fs.length?`<button type="button" data-pv="${esc(fs[fs.length-1].id)}" title="가장 최근에 올린 파일 보기">확인</button>`:`<button type="button" class="ghost" disabled title="아직 올린 파일이 없습니다">확인</button>`}${(()=>{ const L=[...fs].reverse().find(f=>f.driveId); return L?`<a class="btnlink drv" href="https://drive.google.com/file/d/${encodeURIComponent(L.driveId)}/view" target="_blank" rel="noopener" title="구글 드라이브 미리보기로 바로 열기: ${esc(L.name)}"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h4v4M13 3 7.5 8.5M11 9.5V13H3V5h3.5"/></svg>드라이브</a>`:`<button type="button" class="ghost" disabled title="${fs.length?'아직 드라이브에 저장되지 않았습니다':'아직 올린 파일이 없습니다'}"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h4v4M13 3 7.5 8.5M11 9.5V13H3V5h3.5"/></svg>드라이브</button>`; })()}</span></div>`;
   }).join('');
   return `<details class="fold ${p.on?'':'na'}" data-k="${esc(p.n)}" ${openFolders.has(p.n)?'open':''}>
     <summary><span class="ic" aria-hidden="true"></span>
@@ -2089,7 +2090,8 @@ async function pvOpen(f){
   const d=$('pvDlg'), body=$('pvBody');
   $('pvHead').textContent=f.name; $('pvMeta').textContent=`${f.doc} · ${fsize(f.size||0)} · ${new Date(f.at||Date.now()).toLocaleString('ko-KR')}`;
   body.innerHTML='<p class="note">불러오는 중…</p>';
-  const links=[]; if (f.driveId) links.push(`<a class="ghost btnlink" href="https://drive.google.com/file/d/${encodeURIComponent(f.driveId)}/view" target="_blank" rel="noopener">구글 드라이브에서 열기</a>`);
+  const links=[]; const parts = f.driveParts?.length>1 ? f.driveParts : (f.driveId?[f.driveId]:[]);
+  parts.forEach((id,i)=>links.push(`<a class="ghost btnlink" href="https://drive.google.com/file/d/${encodeURIComponent(id)}/view" target="_blank" rel="noopener">${parts.length>1?`드라이브 보기 ${i+1}/${parts.length}`:'구글 드라이브에서 열기'}</a>`));
   if (f.assetId) links.push(`<a class="ghost btnlink" href="/_blob/${encodeURIComponent(f.assetId)}" target="_blank" rel="noopener">새 창으로 열기</a>`);
   links.push(`<button type="button" class="ghost" id="pvWhereBtn" aria-expanded="false">저장 위치 확인</button>`);
   $('pvLinks').innerHTML=links.join(''); $('pvWhere').hidden=true; pvCur=f;
