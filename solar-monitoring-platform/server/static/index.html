@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>햇살발전 모니터링</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1622);--ink:light-dark(#0f1c2b,#e9eef4);--mute:light-dark(#4d5c6c,#9fb0c1);--rule:light-dark(#dbe3ea,#22364a);--card:light-dark(#f3f7fb,#112032);--navy:light-dark(#12345a,#7fb0e0);--sun:#ffb81c;--red:light-dark(#b23a2a,#ff8a7a);--ok:light-dark(#1d6b3a,#6cc58c)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans KR",system-ui,sans-serif}
+header{border-top:6px solid var(--sun);padding:16px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;max-width:1200px;margin:auto}
+h1{font-size:20px;margin:0;font-weight:900}main{max-width:1200px;margin:auto;padding:0 20px 40px}
+select,button{font:inherit;min-height:40px;padding:6px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:8px 0 18px}
+.kpi{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:14px}.kpi b{display:block;font-size:26px}.kpi span{color:var(--mute);font-size:13px}
+.card{border:1px solid var(--rule);border-radius:10px;padding:14px;margin:0 0 16px}h2{font-size:16px;margin:0 0 10px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;border-bottom:1px solid var(--rule);text-align:left}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.bad{color:var(--red);font-weight:700}.good{color:var(--ok);font-weight:700}.mute{color:var(--mute)}svg{width:100%;height:auto;display:block}
+.err{background:var(--card);border-left:4px solid var(--red);padding:10px 14px;margin:10px 0}
+</style>
+</head>
+<body>
+<header><h1>☀ 햇살발전 모니터링</h1><div><select id="plant" aria-label="발전소"></select> <button id="reload" type="button">새로고침</button></div></header>
+<main>
+  <div id="msg"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="card"><h2>오늘 출력 (kW)</h2><div id="chart"></div></div>
+  <div class="card"><h2>인버터</h2><div id="inv"></div></div>
+  <div class="card"><h2>열린 알람</h2><div id="al"></div></div>
+  <div class="card"><h2>최근 30일 발전량 (kWh)</h2><div id="daily"></div></div>
+</main>
+<script>
+const $=i=>document.getElementById(i), tok=new URLSearchParams(location.search).get('token')||'';
+const api=p=>fetch(p,{headers:tok?{'X-View-Token':tok}:{}}).then(r=>{if(!r.ok)throw new Error(r.status+' '+p);return r.json()});
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const kst=t=>t?new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'-';
+function line(pts){ if(!pts.length) return '<p class="mute">오늘 들어온 값이 없습니다.</p>';
+  const W=760,H=220,L=40,kd=new Date(pts[0].ts).toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'}),day0=new Date(kd+'T00:00:00+09:00');
+  const x=t=>L+((new Date(t)-day0)/864e5)*(W-L-10), mx=Math.max(1,...pts.map(p=>p.kw)), y=v=>H-24-v/mx*(H-40);
+  const d=pts.map((p,i)=>(i?'L':'M')+x(p.ts).toFixed(1)+' '+y(p.kw).toFixed(1)).join('');
+  const hrs=[6,9,12,15,18].map(h=>`<text x="${L+h/24*(W-L-10)}" y="${H-6}" font-size="11" text-anchor="middle" fill="currentColor" opacity=".6">${h}시</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="오늘 출력 곡선"><line x1="${L}" x2="${W-10}" y1="${H-24}" y2="${H-24}" stroke="currentColor" opacity=".3"/><text x="4" y="${y(mx)+4}" font-size="11" fill="currentColor" opacity=".6">${mx.toFixed(0)}</text><path d="${d}" fill="none" stroke="#ffb81c" stroke-width="2.5"/>${pts.length<3?pts.map(p=>`<circle cx="${x(p.ts)}" cy="${y(p.kw)}" r="4" fill="#ffb81c"/>`).join(''):''}${hrs}</svg>`; }
+function bars(rows){ if(!rows.length) return '<p class="mute">기록이 없습니다.</p>';
+  const W=760,H=180,bw=Math.min(40,(W-20)/rows.length),mx=Math.max(1,...rows.map(r=>r.kwh));
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="일별 발전량">${rows.map((r,i)=>`<rect x="${10+i*bw+1}" y="${H-20-r.kwh/mx*(H-40)}" width="${Math.max(1,bw-2)}" height="${r.kwh/mx*(H-40)}" fill="currentColor" opacity=".55"><title>${r.date}: ${r.kwh} kWh</title></rect>`).join('')}<text x="10" y="${H-4}" font-size="11" fill="currentColor" opacity=".6">${rows[0].date}</text><text x="${W-10}" y="${H-4}" font-size="11" text-anchor="end" fill="currentColor" opacity=".6">${rows.at(-1).date}</text></svg>`; }
+async function load(){
+  try{
+    $('msg').innerHTML='';
+    const ps=await api('/api/plants'); const sel=$('plant');
+    if(!ps.length){ $('msg').innerHTML='<div class="err">아직 들어온 발전소 데이터가 없습니다. 현장 수집 장치를 연결하세요.</div>'; return; }
+    if(sel.options.length!==ps.length) sel.innerHTML=ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name||p.id)}</option>`).join('');
+    const id=sel.value, [s,ser,al,dy]=await Promise.all([api(`/api/plants/${encodeURIComponent(id)}/summary`),api(`/api/plants/${encodeURIComponent(id)}/series`),api(`/api/alarms?plant_id=${encodeURIComponent(id)}`),api(`/api/plants/${encodeURIComponent(id)}/daily?days=30`)]);
+    const cap=s.plant.capacity_kw;
+    $('kpis').innerHTML=[[s.now_kw.toFixed(1)+' kW','현재 출력'+(cap?` (용량 ${cap}kW)`:'')],[s.today_kwh.toFixed(1)+' kWh','오늘 발전량'],[String(s.open_alarms),'열린 알람',s.open_alarms>0],[kst(s.last_ts),'마지막 수신']].map(([v,l,b])=>`<div class="kpi"><b class="${b?'bad':''}">${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+    $('chart').innerHTML=line(ser);
+    $('inv').innerHTML=`<table><thead><tr><th>인버터</th><th>상태</th><th class="n">출력 kW</th><th class="n">오늘 kWh</th><th class="n">DC V</th><th class="n">온도 ℃</th><th>마지막 수신</th></tr></thead><tbody>${s.inverters.map(i=>{const st=!i.ts?'<span class="mute">값 없음</span>':!i.ok?'<span class="bad">통신 이상</span>':i.fault?`<span class="bad">고장 ${i.fault}</span>`:i.status===1?'<span class="good">운전</span>':'대기';
+      return `<tr><td>${esc(i.inverter_id)}${i.rated_kw?` <span class="mute">(${i.rated_kw}kW)</span>`:''}</td><td>${st}</td><td class="n">${((i.ac_power_w||0)/1000).toFixed(1)}</td><td class="n">${(i.daily_kwh??0).toFixed(1)}</td><td class="n">${i.pv_v??'-'}</td><td class="n">${i.temp_c??'-'}</td><td>${kst(i.ts)}</td></tr>`}).join('')}</tbody></table>`;
+    $('al').innerHTML=al.length?`<table><thead><tr><th>등급</th><th>종류</th><th>인버터</th><th>내용</th><th>발생</th><th></th></tr></thead><tbody>${al.map(a=>`<tr><td class="${a.level==='긴급'?'bad':''}">${esc(a.level)}</td><td>${esc(a.kind)}</td><td>${esc(a.inverter_id)}</td><td>${esc(a.message)}</td><td>${kst(a.opened)}</td><td>${a.acked?'<span class="mute">확인함</span>':`<button type="button" data-ack="${a.id}">확인</button>`}</td></tr>`).join('')}</tbody></table>`:'<p class="good">열린 알람이 없습니다.</p>';
+    $('daily').innerHTML=bars(dy);
+  }catch(e){ $('msg').innerHTML=`<div class="err">불러오지 못했습니다: ${esc(e.message)}</div>`; }
+}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-ack]'); if(b){ await fetch(`/api/alarms/${b.dataset.ack}/ack${tok?'?token='+encodeURIComponent(tok):''}`,{method:'POST'}); load(); }});
+$('plant').addEventListener('change',load); $('reload').addEventListener('click',load); load(); setInterval(load,60000);
+</script>
+</body>
+</html>

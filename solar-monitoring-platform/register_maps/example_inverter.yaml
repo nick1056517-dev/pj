@@ -1,0 +1,14 @@
+# 예시 레지스터 맵 (시험·시뮬레이터용)
+# 실제 인버터에는 제조사가 주는 Modbus 레지스터 맵 문서대로 이 파일을 새로 만들어야 합니다.
+# 주소·형식·배율이 하나라도 다르면 값이 틀리게 나옵니다.
+name: example-inverter
+word_order: big        # 32비트 값의 워드 순서: big(상위 워드 먼저) 또는 little
+fields:
+  - {name: ac_power_w,    table: input, address: 0,  type: uint32, scale: 1}     # 현재 AC 출력 (W)
+  - {name: daily_kwh,     table: input, address: 2,  type: uint32, scale: 0.1}   # 오늘 발전량 (kWh)
+  - {name: total_kwh,     table: input, address: 4,  type: uint32, scale: 1}     # 누적 발전량 (kWh)
+  - {name: pv_v,          table: input, address: 6,  type: uint16, scale: 0.1}   # DC 입력 전압 (V)
+  - {name: pv_a,          table: input, address: 7,  type: uint16, scale: 0.01}  # DC 입력 전류 (A)
+  - {name: temp_c,        table: input, address: 8,  type: int16,  scale: 0.1}   # 내부 온도 (℃)
+  - {name: status,        table: input, address: 9,  type: uint16, scale: 1}     # 상태 코드 (0 대기, 1 운전, 2 고장)
+  - {name: fault,         table: input, address: 10, type: uint16, scale: 1}     # 고장 코드 (0 정상)
