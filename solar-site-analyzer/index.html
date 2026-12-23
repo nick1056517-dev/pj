@@ -783,7 +783,7 @@ const UNITS = [
   ['structRoof','구조물 (지붕)',150000,'roof'],
   ['elec','전기공사·수배전반',200000,'all'],
   ['civil','토목 (정지·배수·펜스)',150000,'ground'],
-  ['grid','계통연계 공사비 부담',80000,'all'],
+  ['grid','한전 부담금 (계통연계)',15000,'all'],   // 1,070kW 기준 약 1,600만 원을 kW당으로 맞춘 값
   ['design','설계·인허가·감리',60000,'all'],
 ];
 const CIVIL = {low:0.6, mid:1, high:1.6};
@@ -946,6 +946,7 @@ function costs(I){
   const items = UNITS.filter(([k,,,s])=> s==='all' || (s==='roof')===I.roof).map(([k,n])=>{
     let per = I.u[k];
     if (k==='civil') per *= CIVIL[I.civil] * (I.terrain==='steep'?1.25:1);
+    if (k==='grid' && per===80000) per = 15000;   // 예전 기본값을 쓰던 프로젝트
     return {k, n, per, amt: per*I.cap};
   });
   const sub = items.reduce((s,x)=>s+x.amt,0);
@@ -2337,7 +2338,7 @@ function boqItems(I){
   add('전기공사','eLab','전기 설치 공사','배선·결선·접지·시험 (인건비)',E.dcKw,'kW',Math.max(eAmt-eUsed,E.dcKw*30000)/Math.max(E.dcKw,1),'노무비');
   M.forEach(a=>add(...a));
   if(!I.roof) add('토목','civ','토목 공사','정지·배수·펜스',area,'㎡',A('civil')/Math.max(area,1),'노무비');
-  const KF=kepFee(cap,st); add('계통연계','grid','한전 부담금',`표준시설부담금 · ${KF.low?'저압':'특고압'} ${KF.sup==='ug'?'지중':'공중'} · 한전 선로까지 ${won(KF.d)}m`,1,'식',KF.tot,'경비'); L[L.length-1].kf=KF;
+  const KF=kepFee(cap,st); add('계통연계','grid','한전 부담금',`계통연계 · ${KF.low?'저압':'특고압'} ${KF.sup==='ug'?'지중':'공중'} · 한전 선로까지 ${won(KF.d)}m`,1,'식',A('grid'),'경비'); L[L.length-1].kf=KF;
   // 설계·인허가: 예상 공사비의 설계 금액을 업무별로 나눔 (예시 배분, 실제 위탁 견적으로 고쳐 쓰기)
   const DES=I.roof ? [['desB','발전사업 허가','허가 서류 작성·접수 대행 (행정사)',10],['desS','구조 설계','건축물 하중·구조 안전 검토, 구조 확인서 (구조기술사)',22],['desE','전기 설계','단선도·배치도·케이블·계통연계 설계 (전기 설계사무소)',28],['desK','전기 공사 감리','시공 감리 (감리업체)',28],['desU','사용 전 검사·준공 서류','한국전기안전공사 검사 대응, 준공 도서',12]]
     : [['desM','측량','경계·현황 측량',8],['desD','개발행위허가','토목 설계·허가 서류 (토목 설계사무소·행정사)',20],['desB','발전사업 허가','허가 서류 작성·접수 대행 (행정사)',8],['desS','구조 설계','구조물 기초·풍하중 계산, 구조 계산서 (구조기술사)',10],['desE','전기 설계','단선도·배치도·케이블·계통연계 설계 (전기 설계사무소)',22],['desK','전기 공사 감리','시공 감리 (감리업체)',22],['desU','사용 전 검사·준공 서류','한국전기안전공사 검사 대응, 준공 도서',10]];
@@ -2360,7 +2361,7 @@ function boqHTML(I){
     : r.k.startsWith('cab') ? bIn(r,'cab',BOQ_CAB(r.sp0),'기준 m당',`<div class="note" style="margin:2px 0 0">${cabBasis(r.sp0)}${r.edit&&Math.round(r.up)!==BOQ_CAB(r.sp0)?' · 이 줄은 단가를 따로 고침':''}</div>`)
     : r.k==='grid'&&r.kf ? `<div class="boqk"><select class="kepSup" aria-label="한전 공급 방식"><option value="oh"${r.kf.sup==='oh'?' selected':''}>공중(전주)</option><option value="ug"${r.kf.sup==='ug'?' selected':''}>지중</option></select>
         한전 선로까지 <input class="kepDist" type="text" inputmode="numeric" value="${won(r.kf.d)}" aria-label="한전 기존 선로까지 거리 (m)"> m</div>
-        <div class="note" style="margin:2px 0 0">기본 ${won(Math.round(r.kf.base))}원${r.kf.over?` + 거리 ${won(r.kf.over)}m × ${won(kepV(r.kf.low?'lowM':'hvM',r.kf.sup))}원`:' (기본거리 이내)'}${r.edit?' · 단가 칸을 직접 고침':''}${r.kf.big?'<br><b style="color:var(--warn,#b45309)">1MW 초과는 한전 설계 금액(설계조정시설공사비)으로 정해져 참고값입니다</b>':''}</div>`
+        <div class="note" style="margin:2px 0 0">처음 값: kW당 ${won(Math.round(r.up0/Math.max(I.cap,1)))}원 (예상 공사비와 같은 비율)<br>표준시설부담금 계산: <b>${won(r.kf.tot)}원</b> = 기본 ${won(Math.round(r.kf.base))}원${r.kf.over?` + 거리 ${won(r.kf.over)}m × ${won(kepV(r.kf.low?'lowM':'hvM',r.kf.sup))}원`:' (기본거리 이내)'} <button type="button" class="ghost kepUse" data-v="${r.kf.tot}" style="min-height:28px;padding:0 8px;font-size:12px">이 값 쓰기</button>${r.edit?' · 단가 칸을 직접 고침':''}${r.kf.big?'<br><b style="color:var(--warn,#b45309)">1MW 초과는 한전 설계 금액(설계조정시설공사비)으로 정해져 참고값입니다</b>':''}</div>`
     : r.u==='식'?'일괄' : r.u==='㎡'?`㎡당 <b>${won(Math.round(r.up))}원</b>` : '';
   const body=L.map(r=>{ let gh=''; if(r.g!==g0){ const sub=L.filter(x=>x.g===r.g).reduce((a,x)=>a+x.amt,0);
       gh=`<tr class="boqg"><td colspan="5">${esc(r.g)}</td><td class="n">${f(sub)}</td><td class="n">${(sub/direct*100).toFixed(1)}%</td></tr>`; } g0=r.g;
@@ -2893,7 +2894,7 @@ $('dsBoq').addEventListener('change',e=>{ const t=e.target;
   else return;
   if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } });
 $('dsBoq').addEventListener('input',e=>{ const t=e.target; if(!/\b(boqUp|boqB|cabStd|kepStd|kepDist)\b/.test(t.className)) return; const d=t.value.replace(/[^\d]/g,''); const pos=t.value.length-t.selectionStart; t.value=d?(+d).toLocaleString('ko-KR'):''; try{ const n=Math.max(0,t.value.length-pos); t.setSelectionRange(n,n); }catch{} });
-$('dsBoq').addEventListener('click',e=>{ if(e.target.id==='kepStdReset'){ try{ localStorage.removeItem('solar-kepstd'); }catch{} if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } return; } if(e.target.id==='boqTxReset'){ dsSet('boqTx',null); if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } return; } if(e.target.id==='cabStdReset'){ try{ localStorage.removeItem('solar-cabstd'); }catch{} if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } return; } if(e.target.id!=='boqReset') return; dsSet('boqUp',null); if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } });
+$('dsBoq').addEventListener('click',e=>{ if(e.target.classList.contains('kepUse')){ const o={...(dsGet().boqUp||{})}; o.grid=+e.target.dataset.v; dsSet('boqUp',o); if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } return; } if(e.target.id==='kepStdReset'){ try{ localStorage.removeItem('solar-kepstd'); }catch{} if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } return; } if(e.target.id==='boqTxReset'){ dsSet('boqTx',null); if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } return; } if(e.target.id==='cabStdReset'){ try{ localStorage.removeItem('solar-cabstd'); }catch{} if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } return; } if(e.target.id!=='boqReset') return; dsSet('boqUp',null); if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } });
 $('dwUp').addEventListener('click',()=>$('dwFile').click());
 $('dwFile').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
   let blob=f; try{ blob=await shrink(f); }catch{}
