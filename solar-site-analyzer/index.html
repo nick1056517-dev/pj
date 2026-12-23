@@ -473,13 +473,14 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
   <div id="basis" class="basis"></div>
   <div class="warns" id="warns"></div>
   <div class="tabs" role="tablist">
-    <button role="tab" aria-selected="true" data-t="proj">프로젝트 관리</button>
+    <button role="tab" aria-selected="true" data-t="proj">영업 프로젝트 관리</button>
     <button role="tab" aria-selected="false" data-t="report">종합 보고서</button>
     <button role="tab" aria-selected="false" data-t="cost">예상 공사비</button>
     <button role="tab" aria-selected="false" data-t="fin">예상 수익성</button>
     <button role="tab" aria-selected="false" data-t="contract">계약 관리</button>
     <button role="tab" aria-selected="false" data-t="bid">장기계약 입찰</button>
     <button role="tab" aria-selected="false" data-t="permit">인허가</button>
+    <button role="tab" aria-selected="false" data-t="exec">실행 프로젝트 관리</button>
     <button role="tab" aria-selected="false" data-t="design">설계</button>
     <button role="tab" aria-selected="false" data-t="equip">기자재</button>
     <button role="tab" aria-selected="false" data-t="quote">견적서</button>
@@ -515,6 +516,13 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
   </dialog>
   <section role="tabpanel" id="p-permit"></section>
   <input type="file" id="docFile" accept="application/pdf,image/*,.txt,.csv" multiple hidden>
+  <section role="tabpanel" id="p-exec">
+    <h2 style="margin-top:0">실행 프로젝트 관리</h2>
+    <p class="note">계약 이후 실제로 짓는 단계입니다. 설계 → 견적 → 공정 → 안전 → 준공 순서로 진행하고, 각 단계를 눌러 해당 탭으로 갑니다.</p>
+    <div class="row" style="max-width:520px"><div><label for="exStage">현재 단계</label><select id="exStage">
+      <option value="sales">영업 중 (계약 전)</option><option value="contract">계약 완료</option><option value="design">설계·인허가 진행</option><option value="build">착공·시공 중</option><option value="done">준공·운영</option></select></div><div></div></div>
+    <div id="exOut"></div>
+  </section>
   <section role="tabpanel" id="p-design">
     <div id="dsHead"></div>
     <ol class="dsflow" aria-label="설계 순서"><li><a href="#dsStep1">현장 위치</a></li><li><a href="#dsStep2">예상 설계 배치도</a></li><li><a href="#dsStep3">전기 설계</a></li><li><a href="#dsStep4">설계 예상 내역서</a></li><li><a href="#dsStep5">설계 도서</a></li></ol>
@@ -676,7 +684,7 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
     <div id="afDocs"></div>
   </section>
   <section role="tabpanel" id="p-proj" class="on">
-    <h2>프로젝트 관리</h2>
+    <h2>영업 프로젝트 관리</h2>
     <div class="prjbar"><button type="button" id="prjNew">+ 새 프로젝트</button><button type="button" class="ghost" id="prjSaveBtn">전체 저장</button><span id="prjMsg" class="note" role="status"></span></div>
     <p class="note" id="syMsg" role="status" style="margin:-8px 0 14px">구글 드라이브 연결을 확인하는 중…</p>
     <div class="safebox" id="safeBox">
@@ -2279,6 +2287,18 @@ const coGet=()=>{ try{ return JSON.parse(localStorage.getItem(CO_KEY)||'{}'); }c
 function hanNum(n){ n=Math.round(n); if(!n) return '영'; const d='영일이삼사오육칠팔구'.split(''), u=['','십','백','천'], b=['','만','억','조']; let out='', g=0;
   while(n>0){ const c=n%10000; if(c){ let t=''; String(c).padStart(4,'0').split('').forEach((ch,i)=>{ const v=+ch; if(v) t+=(v===1&&i<3?'':d[v])+u[3-i]; }); out=t+b[g]+out; } n=Math.floor(n/10000); g++; }
   return out; }
+const EX_STEPS=[['design','설계','현장 위치·배치도·전기 설계·설계 예상 내역서'],['equip','기자재','모듈·인버터 제품 선택'],['quote','견적서','내역서 원가로 최종 견적'],['sched','공정표','공사 일정 계획'],['safe','안전관리','안전관리비·안전 서류'],['prog','공정 관리','진행률·현장 기록'],['after','준공·사후 관리','사용전검사·운영']];
+function exRender(){
+  const el=$('exOut'); if(!el) return; const I=lastDI, S=dsBoqSum, st=dsGet(), q=st.qt||{};
+  const stg=st.stage||'sales'; if(document.activeElement!==$('exStage')) $('exStage').value=stg;
+  const f=v=>won(Math.round(v)), card=(k,v,n)=>`<div class="kpi"><span>${k}</span><b>${v}</b>${n?`<small>${n}</small>`:''}</div>`;
+  const kp = I ? card('설계 용량',`${won(Math.round(I.eq.dcKw*10)/10)}kWp`,`모듈 ${won(I.eq.nMod)}장 · 인버터 ${won(I.eq.nInv)}대`)
+    + card('직접 공사원가', S.direct?`${(S.direct/1e8).toFixed(2)}억`:'-','설계 예상 내역서')
+    + card('견적 금액 (VAT 별도)', S.tot?`${(S.tot/1e8).toFixed(2)}억`:'-', S.tot?`kW당 ${f(S.tot/Math.max(I.eq.dcKw,1))}원`:'')
+    + card('견적', q.to?esc(q.to):'고객 미입력', q.date?`견적일 ${esc(q.date)}`:'') : '<p>왼쪽에 부지 정보를 넣으면 실행 정보가 나옵니다.</p>';
+  el.innerHTML=`<div class="kpis" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:12px 0">${kp}</div>
+   <ol class="exsteps" style="list-style:none;padding:0;margin:0;display:grid;gap:8px">${EX_STEPS.map(([t,n,d],i)=>`<li><button type="button" class="ghost" data-go="${t}" style="width:100%;justify-content:flex-start;text-align:left;display:flex;gap:12px;align-items:center"><b style="min-width:1.6em">${i+1}</b><span><b>${n}</b><br><small style="color:var(--mute)">${d}</small></span></button></li>`).join('')}</ol>`;
+}
 function qtVals(){ const st=dsGet(), q=st.qt||{}; return q; }
 function qtRender(){
   const el=$('qtDoc'); if(!el) return; const S=dsBoqSum, L=dsBoqRows, I=lastDI;
@@ -2395,7 +2415,7 @@ function renderDesign(I){
   if(!$('dsKg').value) $('dsKg').placeholder=DS_STR[sk].kg; if(!$('dsWonKg').value) $('dsWonKg').placeholder=DS_STR[sk].won;
   for (const [id,h] of [['dsSite',site],['dsPlan',plan],['dsElec',elec],['dsStrOut',strHTML(I)],['dsCable',cableHTML(I)],['dsBoq',boqHTML(I)]]){ const el=$(id); if(el.dataset.h!==h){ el.innerHTML=h; el.dataset.h=h; } }
 
-  lastDI=I; renderDesignDocs(); try{ qtRender(); }catch(e){ console.warn('qt',e); }
+  lastDI=I; renderDesignDocs(); try{ qtRender(); exRender(); }catch(e){ console.warn('qt',e); }
 }
 // 전기 설계 스펙 라인: 왼쪽 부지 정보의 모듈·인버터 칸과 같은 값을 보여주고, 여기서 바꾸면 그쪽도 바뀜
 function dsSpecSync(I){
@@ -2671,6 +2691,9 @@ $('cdEum').addEventListener('click',async()=>{
 $('cdFile').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; try{ dwMode='cad'; dsSet('dwMode','cad'); dwModeUI(); dsSet('cdAi',null); const blob=await cdTake(f); cdFrom=''; cdAnalyze(blob); }catch(err){ $('cdSideSt').textContent='지적도를 열지 못했습니다. 이미지(PNG·JPG)로 저장해서 올려 보세요.'; console.warn(err); $('dwMsg').textContent='지적도를 열지 못했습니다. 이미지(PNG·JPG)로 저장해서 올려 보세요.'; } });
 $('cdArea').addEventListener('change',()=>{ dsSet('cdArea',$('cdArea').value); if(dwLast) dwRun(); });
 $('dwRun').addEventListener('click',dwRun);
+$('exStage').addEventListener('change',()=>{ dsSet('stage',$('exStage').value); exRender(); });
+$('exOut').addEventListener('click',e=>{ const b=e.target.closest('[data-go]'); if(b) document.querySelector(`[role=tab][data-t="${b.dataset.go}"]`)?.click(); });
+document.querySelector('[role=tab][data-t="exec"]').addEventListener('click',exRender);
 // 견적서 입력 저장
 const QT_IDS={qtTo:'to',qtName:'name',qtNo:'no',qtDate:'date',qtValid:'valid',qtPeriod:'period',qtPay:'pay',qtDetail:'detail',qtCont:'cont'};
 for(const [id,k] of Object.entries(QT_IDS)) $(id).addEventListener('input',()=>{ const q={...qtVals()}; q[k]=$(id).value; dsSet('qt',q); qtRender(); });
