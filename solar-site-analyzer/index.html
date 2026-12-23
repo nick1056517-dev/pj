@@ -199,7 +199,7 @@ summary{cursor:pointer;font-weight:600;font-size:14px;min-height:32px}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--rule);margin-bottom:18px;overflow-x:auto}
 .tabgrp{display:flex;align-items:flex-start;gap:10px}
 .tabgrp .tabs{flex:1;margin-bottom:6px}
-.tabgrp.exec .tabs{margin-bottom:18px}
+.tabgrp.tgdone .tabs{margin-bottom:18px}
 .tabcat{flex:none;width:8.5em;font-size:13px;font-weight:700;color:var(--teal);padding:13px 0 0}
 @media(max-width:700px){.tabgrp{flex-direction:column;align-items:stretch;gap:0}.tabcat{padding:6px 0 0}}
 .tabs{flex-wrap:wrap;overflow:visible}
@@ -488,6 +488,7 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
   </div></div>
   <div class="tabgrp exec"><span class="tabcat">실행 프로젝트 관리</span>
   <div class="tabs" role="tablist" aria-label="실행 프로젝트 관리">
+    <button role="tab" aria-selected="false" data-t="xprj">프로젝트 목록</button>
     <button role="tab" aria-selected="false" data-t="exec">실행 현황</button>
     <button role="tab" aria-selected="false" data-t="contract">하도급 계약 관리</button>
     <button role="tab" aria-selected="false" data-t="permit">인허가</button>
@@ -497,6 +498,10 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
     <button role="tab" aria-selected="false" data-t="safe">안전관리</button>
     <button role="tab" aria-selected="false" data-t="prog">공정 관리</button>
     <button role="tab" aria-selected="false" data-t="after">준공·사후 관리</button>
+  </div></div>
+  <div class="tabgrp tgdone"><span class="tabcat">완료 프로젝트 관리</span>
+  <div class="tabs" role="tablist" aria-label="완료 프로젝트 관리">
+    <button role="tab" aria-selected="false" data-t="dprj">프로젝트 목록</button>
   </div></div>
 
   <section role="tabpanel" id="p-cost"></section>
@@ -525,6 +530,16 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
   </dialog>
   <section role="tabpanel" id="p-permit"></section>
   <input type="file" id="docFile" accept="application/pdf,image/*,.txt,.csv" multiple hidden>
+  <section role="tabpanel" id="p-xprj">
+    <h2 style="margin-top:0">실행 프로젝트 목록</h2>
+    <p class="note">계약 이후 짓고 있는 프로젝트입니다. 각 프로젝트의 단계는 여기나 '실행 현황'에서 바꿉니다. 준공·운영으로 바꾸면 완료 프로젝트로 넘어갑니다.</p>
+    <div id="xprjOut"></div>
+  </section>
+  <section role="tabpanel" id="p-dprj">
+    <h2 style="margin-top:0">완료 프로젝트 목록</h2>
+    <p class="note">준공해서 운영 중인 프로젝트입니다. 사용전검사·발전 개시 이후 관리는 '준공·사후 관리' 탭에서 합니다.</p>
+    <div id="dprjOut"></div>
+  </section>
   <section role="tabpanel" id="p-exec">
     <h2 style="margin-top:0">실행 현황</h2>
     <p class="note">계약 이후 실제로 짓는 단계입니다. 하도급 계약 → 인허가 → 설계 → 공정 → 안전 → 준공 순서로 진행하고, 각 단계를 눌러 해당 탭으로 갑니다.</p>
@@ -2308,11 +2323,32 @@ function exRender(){
   el.innerHTML=`<div class="kpis" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:12px 0">${kp}</div>
    <ol class="exsteps" style="list-style:none;padding:0;margin:0;display:grid;gap:8px">${EX_STEPS.map(([t,n,d],i)=>`<li><button type="button" class="ghost" data-go="${t}" style="width:100%;justify-content:flex-start;text-align:left;display:flex;gap:12px;align-items:center"><b style="min-width:1.6em">${i+1}</b><span><b>${n}</b><br><small style="color:var(--mute)">${d}</small></span></button></li>`).join('')}</ol>`;
 }
+// 실행·완료 프로젝트 목록: 프로젝트별 단계(stage)로 나눔
+const STG={sales:'영업 중 (계약 전)',contract:'계약 완료',design:'설계·인허가 진행',build:'착공·시공 중',done:'준공·운영'};
+const stgOf=k=>(dsAll()[k]||{}).stage||'sales';
+function stgSet(k,v){ try{ const a=dsAll(); a[k] ||= {}; a[k].stage=v; localStorage.setItem('solar-design',JSON.stringify(a)); }catch{} }
+function xlistRender(){
+  const all=prjLoad(), cur=$('addr').value.trim()?projKey():null, D=dsAll();
+  const L=Object.entries(all).sort((a,b)=>(a[1].created||'')<(b[1].created||'')?-1:1);
+  const sel=(k,st)=>`<select data-stg="${k}" aria-label="단계">${Object.entries(STG).map(([v,n])=>`<option value="${v}"${v===st?' selected':''}>${n}</option>`).join('')}</select>`;
+  const tbl=(rows,done)=>{ if(!rows.length) return '';
+    const sc=rows.reduce((a,[,p])=>a+(p.sum?.cap||0),0), qt=rows.reduce((a,[k])=>a+((D[k]||{}).qtTot||0),0);
+    return `<div class="kpis">${[[rows.length+'개','프로젝트'],[won(sc)+' kW','설비 용량 합계'],[qt?eok(qt):'—','견적 금액 합계 (VAT 별도)']].map(([v,l])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+    <div class="scroll"><table class="prjt"><thead><tr><th class="n">No.</th><th>프로젝트</th><th class="n">용량</th><th class="n">견적 금액</th><th>${done?'공정':'공정률'}</th><th>단계</th><th></th></tr></thead><tbody>
+    ${rows.map(([k,p],i)=>{ const s=p.sum||{}, d=D[k]||{}, g=s.pg;
+      return `<tr class="${k===cur?'prjcur':''}"><td class="n">${i+1}</td><td><b>${esc(prjTitle(p.name))}</b><div class="note">${esc(p.name)}</div></td><td class="n">${s.cap?won(s.cap)+' kW':'—'}</td>
+      <td class="n">${d.qtTot?eok(d.qtTot):'<span class="note">견적 전</span>'}</td><td>${g?`${(+g.act).toFixed(0)}%${g.late?` <span class="late">지연 ${g.late}</span>`:''}`:'—'}</td><td>${sel(k,stgOf(k))}</td>
+      <td>${k===cur?'<span class="note">열려 있음</span>':`<button type="button" class="ghost" data-xopen="${k}">열기</button>`}</td></tr>`; }).join('')}</tbody></table></div>`; };
+  const ex=L.filter(([k])=>['contract','design','build'].includes(stgOf(k))), dn=L.filter(([k])=>stgOf(k)==='done'), sa=L.filter(([k])=>stgOf(k)==='sales');
+  const addSel = sa.length?`<div class="prjbar" style="margin:14px 0 0"><label for="xAdd" style="margin:0">계약한 영업 프로젝트 넘기기</label><select id="xAdd"><option value="">프로젝트 고르기</option>${sa.map(([k,p])=>`<option value="${k}">${esc(prjTitle(p.name))} · ${esc(p.name)}</option>`).join('')}</select></div>`:'';
+  $('xprjOut').innerHTML = (ex.length?tbl(ex,false):'<p class="bidok">실행 중인 프로젝트가 없습니다. 영업 프로젝트를 계약하면 아래에서 넘기거나 단계를 \'계약 완료\'로 바꾸세요.</p>')+addSel;
+  $('dprjOut').innerHTML = dn.length?tbl(dn,true):'<p class="bidok">완료된 프로젝트가 없습니다. 실행 프로젝트의 단계를 \'준공·운영\'으로 바꾸면 여기로 옵니다.</p>';
+}
 function qtVals(){ const st=dsGet(), q=st.qt||{}; return q; }
 function qtRender(){
   const el=$('qtDoc'); if(!el) return; const S=dsBoqSum, L=dsBoqRows, I=lastDI;
   if(!I||!L.length){ el.innerHTML='<p>설계 탭을 한 번 열어 설계 예상 내역서를 만든 뒤 견적서가 나옵니다.</p>'; return; }
-  const q=qtVals(), co=coGet(), f=v=>won(Math.round(v)), addr=$('addr').value.trim();
+  const q=qtVals(), co=coGet(), f=v=>won(Math.round(v)), addr=$('addr').value.trim(), st0q=dsGet();
   const kw=Math.round(I.eq.dcKw*10)/10, today=new Date().toISOString().slice(0,10), date=q.date||today;
   const name=q.name||`${addr?addr.replace(/^(\S+\s+\S+).*$/,'$1')+' ':''}태양광 발전소 ${won(kw)}kWp 설치 공사`;
   const no=q.no||`Q-${date.replace(/-/g,'')}-${String(Math.round(kw)).padStart(4,'0')}`;
@@ -2327,7 +2363,7 @@ function qtRender(){
   const pf = showCt ? S.pfA : S.pfA+S.ctA;
   const ex=[['일반관리비',S.gmA],[showCt?'이윤':'이윤·예비비',pf]].concat(showCt&&S.ctA?[['예비비',S.ctA]]:[]);
   body+=ex.map(([k,v])=>`<tr><td colspan="5">${k}</td><td class="n">${f(v)}</td></tr>`).join('');
-  const sup=S.tot, vat=S.vat, all=sup+vat;
+  const sup=S.tot, vat=S.vat, all=sup+vat; if(Math.round(st0q.qtTot||0)!==Math.round(sup)) dsSet('qtTot',Math.round(sup));
   el.innerHTML=`<h1>견 적 서</h1>
    <div class="qthd"><div><p class="big" style="margin:0 0 8px">${esc(q.to||'○○○')} 귀하</p>
      <table><tbody><tr><th style="width:6em">견적 번호</th><td>${esc(no)}</td></tr><tr><th>견적일</th><td>${esc(date)}</td></tr><tr><th>유효 기간</th><td>${esc(until)}까지</td></tr><tr><th>공사명</th><td>${esc(name)}</td></tr><tr><th>공사 위치</th><td>${esc(addr||'-')}</td></tr><tr><th>설비 용량</th><td>DC ${won(kw)}kWp (모듈 ${won(I.eq.nMod)}장, 인버터 ${won(I.eq.nInv)}대)</td></tr></tbody></table></div>
@@ -2700,7 +2736,14 @@ $('cdEum').addEventListener('click',async()=>{
 $('cdFile').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; try{ dwMode='cad'; dsSet('dwMode','cad'); dwModeUI(); dsSet('cdAi',null); const blob=await cdTake(f); cdFrom=''; cdAnalyze(blob); }catch(err){ $('cdSideSt').textContent='지적도를 열지 못했습니다. 이미지(PNG·JPG)로 저장해서 올려 보세요.'; console.warn(err); $('dwMsg').textContent='지적도를 열지 못했습니다. 이미지(PNG·JPG)로 저장해서 올려 보세요.'; } });
 $('cdArea').addEventListener('change',()=>{ dsSet('cdArea',$('cdArea').value); if(dwLast) dwRun(); });
 $('dwRun').addEventListener('click',dwRun);
-$('exStage').addEventListener('change',()=>{ dsSet('stage',$('exStage').value); exRender(); });
+$('exStage').addEventListener('change',()=>{ dsSet('stage',$('exStage').value); exRender(); xlistRender(); });
+for(const id of ['xprjOut','dprjOut']){
+  $(id).addEventListener('change',e=>{ const t=e.target;
+    if(t.dataset.stg){ stgSet(t.dataset.stg,t.value); if(t.dataset.stg===projKey()) exRender(); xlistRender(); }
+    else if(t.id==='xAdd' && t.value){ stgSet(t.value,'contract'); xlistRender(); } });
+  $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-xopen]'); if(!b) return; prjOpen(b.dataset.xopen); setTimeout(xlistRender,300); });
+}
+for(const t of ['xprj','dprj']) document.querySelector(`[role=tab][data-t="${t}"]`).addEventListener('click',xlistRender);
 $('exOut').addEventListener('click',e=>{ const b=e.target.closest('[data-go]'); if(b) document.querySelector(`[role=tab][data-t="${b.dataset.go}"]`)?.click(); });
 document.querySelector('[role=tab][data-t="exec"]').addEventListener('click',exRender);
 // 견적서 입력 저장
