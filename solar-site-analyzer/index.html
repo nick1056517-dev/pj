@@ -477,10 +477,10 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
     <button role="tab" aria-selected="false" data-t="report">종합 보고서</button>
     <button role="tab" aria-selected="false" data-t="cost">예상 공사비</button>
     <button role="tab" aria-selected="false" data-t="fin">예상 수익성</button>
-    <button role="tab" aria-selected="false" data-t="contract">계약 관리</button>
     <button role="tab" aria-selected="false" data-t="bid">장기계약 입찰</button>
     <button role="tab" aria-selected="false" data-t="permit">인허가</button>
     <button role="tab" aria-selected="false" data-t="exec">실행 프로젝트 관리</button>
+    <button role="tab" aria-selected="false" data-t="contract">계약 관리</button>
     <button role="tab" aria-selected="false" data-t="design">설계</button>
     <button role="tab" aria-selected="false" data-t="equip">기자재</button>
     <button role="tab" aria-selected="false" data-t="quote">견적서</button>
@@ -518,7 +518,7 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
   <input type="file" id="docFile" accept="application/pdf,image/*,.txt,.csv" multiple hidden>
   <section role="tabpanel" id="p-exec">
     <h2 style="margin-top:0">실행 프로젝트 관리</h2>
-    <p class="note">계약 이후 실제로 짓는 단계입니다. 설계 → 견적 → 공정 → 안전 → 준공 순서로 진행하고, 각 단계를 눌러 해당 탭으로 갑니다.</p>
+    <p class="note">계약 이후 실제로 짓는 단계입니다. 계약 → 설계 → 견적 → 공정 → 안전 → 준공 순서로 진행하고, 각 단계를 눌러 해당 탭으로 갑니다.</p>
     <div class="row" style="max-width:520px"><div><label for="exStage">현재 단계</label><select id="exStage">
       <option value="sales">영업 중 (계약 전)</option><option value="contract">계약 완료</option><option value="design">설계·인허가 진행</option><option value="build">착공·시공 중</option><option value="done">준공·운영</option></select></div><div></div></div>
     <div id="exOut"></div>
@@ -2287,7 +2287,7 @@ const coGet=()=>{ try{ return JSON.parse(localStorage.getItem(CO_KEY)||'{}'); }c
 function hanNum(n){ n=Math.round(n); if(!n) return '영'; const d='영일이삼사오육칠팔구'.split(''), u=['','십','백','천'], b=['','만','억','조']; let out='', g=0;
   while(n>0){ const c=n%10000; if(c){ let t=''; String(c).padStart(4,'0').split('').forEach((ch,i)=>{ const v=+ch; if(v) t+=(v===1&&i<3?'':d[v])+u[3-i]; }); out=t+b[g]+out; } n=Math.floor(n/10000); g++; }
   return out; }
-const EX_STEPS=[['design','설계','현장 위치·배치도·전기 설계·설계 예상 내역서'],['equip','기자재','모듈·인버터 제품 선택'],['quote','견적서','내역서 원가로 최종 견적'],['sched','공정표','공사 일정 계획'],['safe','안전관리','안전관리비·안전 서류'],['prog','공정 관리','진행률·현장 기록'],['after','준공·사후 관리','사용전검사·운영']];
+const EX_STEPS=[['contract','계약 관리','계약 조건·계약 서류'],['design','설계','현장 위치·배치도·전기 설계·설계 예상 내역서'],['equip','기자재','모듈·인버터 제품 선택'],['quote','견적서','내역서 원가로 최종 견적'],['sched','공정표','공사 일정 계획'],['safe','안전관리','안전관리비·안전 서류'],['prog','공정 관리','진행률·현장 기록'],['after','준공·사후 관리','사용전검사·운영']];
 function exRender(){
   const el=$('exOut'); if(!el) return; const I=lastDI, S=dsBoqSum, st=dsGet(), q=st.qt||{};
   const stg=st.stage||'sales'; if(document.activeElement!==$('exStage')) $('exStage').value=stg;
