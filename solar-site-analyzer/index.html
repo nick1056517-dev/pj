@@ -2892,9 +2892,20 @@ $('dsBoq').addEventListener('change',e=>{ const t=e.target;
   else if(t.classList.contains('cabStd')){ const v=+t.value.replace(/[^\d]/g,''), c=cabOv(); if(v>0) c[t.dataset.b]=v; else delete c[t.dataset.b]; try{ localStorage.setItem('solar-cabstd',JSON.stringify(c)); }catch{} }
   else if(['boqGm','boqPf','boqCt'].includes(t.id)) dsSet(t.id, t.value===''?null:+t.value);
   else return;
-  if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } });
+  if(lastDI){ boqRerender(t); } });
+// 내역서를 고치면 원가·비교표·견적서가 입력하는 동안 바로 바뀜 (다시 그린 뒤 입력 칸과 커서, 펼친 표를 그대로 둠)
+function boqRerender(t){ const box=$('dsBoq'), focus=t&&document.activeElement===t;
+  const sel=t? (t.id?'#'+t.id : '.'+[...t.classList].find(c=>/^(boqUp|boqB|boqTx|cabStd|kepStd|kepDist|kepSup|boqOwn)$/.test(c))+['k','m','f','b'].filter(x=>t.dataset[x]!=null).map(x=>`[data-${x}="${CSS.escape(t.dataset[x])}"]`).join('')) : null;
+  const fromEnd=focus&&t.selectionStart!=null? t.value.length-t.selectionStart : 0, open=[...box.querySelectorAll('details')].map(d=>d.open), sy=window.scrollY;
+  box.dataset.h=''; renderDesign(lastDI);
+  box.querySelectorAll('details').forEach((d,i)=>{ if(open[i]) d.open=true; });
+  if(focus&&sel){ const n=box.querySelector(sel); if(n){ n.focus({preventScroll:true}); try{ const k=Math.max(0,n.value.length-fromEnd); n.setSelectionRange(k,k); }catch{} } }
+  window.scrollTo(0,sy); }
+let boqLiveT=0;
+$('dsBoq').addEventListener('input',e=>{ const t=e.target; if(!t.matches('input.boqUp,input.boqB,input.boqTx,input.cabStd,input.kepStd,input.kepDist,#boqGm,#boqPf,#boqCt')) return;
+  clearTimeout(boqLiveT); boqLiveT=setTimeout(()=>{ if(document.contains(t)) t.dispatchEvent(new Event('change',{bubbles:true})); },350); });
 $('dsBoq').addEventListener('input',e=>{ const t=e.target; if(!/\b(boqUp|boqB|cabStd|kepStd|kepDist)\b/.test(t.className)) return; const d=t.value.replace(/[^\d]/g,''); const pos=t.value.length-t.selectionStart; t.value=d?(+d).toLocaleString('ko-KR'):''; try{ const n=Math.max(0,t.value.length-pos); t.setSelectionRange(n,n); }catch{} });
-$('dsBoq').addEventListener('click',e=>{ if(e.target.classList.contains('kepUse')){ const o={...(dsGet().boqUp||{})}; o.grid=+e.target.dataset.v; dsSet('boqUp',o); if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } return; } if(e.target.id==='kepStdReset'){ try{ localStorage.removeItem('solar-kepstd'); }catch{} if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } return; } if(e.target.id==='boqTxReset'){ dsSet('boqTx',null); if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } return; } if(e.target.id==='cabStdReset'){ try{ localStorage.removeItem('solar-cabstd'); }catch{} if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } return; } if(e.target.id!=='boqReset') return; dsSet('boqUp',null); if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } });
+$('dsBoq').addEventListener('click',e=>{ if(e.target.classList.contains('kepUse')){ const o={...(dsGet().boqUp||{})}; o.grid=+e.target.dataset.v; dsSet('boqUp',o); if(lastDI) boqRerender(); return; } if(e.target.id==='kepStdReset'){ try{ localStorage.removeItem('solar-kepstd'); }catch{} if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } return; } if(e.target.id==='boqTxReset'){ dsSet('boqTx',null); if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } return; } if(e.target.id==='cabStdReset'){ try{ localStorage.removeItem('solar-cabstd'); }catch{} if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } return; } if(e.target.id!=='boqReset') return; dsSet('boqUp',null); if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } });
 $('dwUp').addEventListener('click',()=>$('dwFile').click());
 $('dwFile').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
   let blob=f; try{ blob=await shrink(f); }catch{}
