@@ -91,6 +91,8 @@ button:disabled{opacity:.5;cursor:default}
 .safebox{border:1px solid var(--rule);border-left:4px solid var(--sun);border-radius:8px;padding:12px 14px;margin:0 0 16px;background:var(--panel)}
 .safebox .st{display:inline-flex;gap:4px;margin-right:12px}.safebox .st.ok{color:var(--good)}.safebox .st.no{color:var(--bad)}
 .bkh{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:4px}.bkh li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}.bkh button{min-height:32px;padding:2px 10px;font-size:13px}
+.dwbox{border:1px solid var(--rule);border-left:4px solid #e0409a;border-radius:8px;padding:12px 14px;margin:16px 0 0;background:var(--panel)}
+#dwOut svg{width:100%;height:auto;display:block;margin-top:10px;border:1px solid var(--rule);border-radius:6px;background:#fff}
 .drop{border:2px dashed var(--rule);border-radius:10px;padding:14px;text-align:center;cursor:pointer;display:block;color:var(--mute);font-size:14px;margin:0}
 .drop img{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:6px;margin-bottom:8px}
 .drop.over{border-color:var(--teal)}
@@ -510,6 +512,18 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
       <div class="seg dsv dsview" role="group" aria-label="배치도 보기" style="margin-top:12px"><button type="button" data-v="2d" aria-pressed="true">2D 평면도·측면도</button><button type="button" data-v="3d" aria-pressed="false">3D 입체</button></div>
       <div class="dspick" id="dsPick"><span>배치도를 눌러 위치 찍기:</span><label><input type="radio" name="dsPk" value="inv" checked> 인버터·전기실</label><label><input type="radio" name="dsPk" value="kep"> 한전 인입점</label><button type="button" class="ghost" id="dsPkReset">기본 위치로</button></div>
       <div id="dsPlan"></div>
+      <div class="dwbox" id="dwBox">
+        <h4 style="margin:0 0 4px">도면의 분홍색 선 안에 모듈 배치</h4>
+        <p class="note" style="margin:0 0 8px">도면(이미지)에 분홍색으로 그린 경계선을 찾아, 그 안쪽에 위 경사각·단수·모듈 방향으로 구조물 열을 놓습니다. 도면 위쪽을 북쪽으로 봅니다.</p>
+        <div class="dsin">
+          <div><label for="dwLen">도면 가로 실제 길이 (m)</label><input id="dwLen" type="number" min="1" step="0.1" placeholder="자동 (부지 면적 기준)"></div>
+          <div><label for="dwSb">경계선에서 띄울 거리 (m)</label><input id="dwSb" type="number" min="0" step="0.1" placeholder="자동"></div>
+          <div><label for="dwCol">경계선 색</label><select id="dwCol"><option value="pink">분홍·자홍</option><option value="red">빨강</option><option value="blue">파랑</option></select></div>
+        </div>
+        <div class="prjbar" style="margin:10px 0 0"><button type="button" id="dwRun">분홍선 기준으로 배치하기</button><button type="button" class="ghost" id="dwUp">도면 이미지 바꾸기</button><input type="file" id="dwFile" accept="image/*" hidden></div>
+        <p class="note" id="dwMsg" role="status" style="margin:8px 0 0"></p>
+        <div id="dwOut"></div>
+      </div>
       <h4 style="margin:18px 0 6px">구조물 컨셉</h4>
       <div class="seg dsv" role="group" aria-label="구조물 재질" id="dsStr"><button type="button" data-s="al" aria-pressed="false">알루미늄</button><button type="button" data-s="hdg" aria-pressed="true">용융아연도금</button><button type="button" data-s="pm" aria-pressed="false">포스맥</button></div>
       <div class="dsin" style="margin-top:10px">
@@ -2207,8 +2221,119 @@ function dsSpecSync(I){
   $('dsSpecNote').textContent = `적용 중: 모듈 ${mod?`${mod.maker} ${mod.model}`:'직접 입력'} ${E.modW}W × ${won(E.nMod)}장 = DC ${won(Math.round(E.dcKw))}kWp · 인버터 ${inv?`${inv.maker} ${inv.model}`:'직접 입력'} ${E.invKw}kW × ${E.nInv}대 = AC ${won(E.acKw)}kW. 여기서 바꾸면 왼쪽 '부지 정보'와 공사비·수익성 계산에도 같이 반영됩니다.`;
 }
 document.querySelectorAll('#dsSpec [data-mirror]').forEach(m=>m.addEventListener(m.tagName==='SELECT'?'change':'input',()=>{ const src=$(m.dataset.mirror); src.value=m.value; for(const t of ['input','change']) src.dispatchEvent(new Event(t,{bubbles:true})); }));
-const dsRe = () => { if(lastDI){ $('dsPlan').dataset.h=''; renderDesign(lastDI); } };
+const dsRe = () => { if(lastDI){ $('dsPlan').dataset.h=''; renderDesign(lastDI); if(typeof dwLast!=='undefined' && dwLast) dwRun(); } };
 $('dsPhotoBtn').addEventListener('click',()=>$('file').click());
+// ---------- 도면 경계선(분홍) 기준 모듈 배치 ----------
+// 도면 이미지에서 지정한 색의 선을 찾고, 선으로 둘러싸인 가장 큰 안쪽 영역에 구조물 열을 남쪽(아래)부터 채웁니다.
+let dwSrc='', dwLast=null;
+function dwSrcNow(){ const st=dsGet(); if(st.dwImg) return st.dwImg; const pv=$('preview'); return pv && !pv.hidden && pv.src ? pv.src : ''; }
+const dwLoad = src => new Promise((ok,no)=>{ const i=new Image(); i.crossOrigin='anonymous'; i.onload=()=>ok(i); i.onerror=()=>no(new Error('도면 이미지를 읽지 못했습니다.')); i.src=src; });
+function dwIsLine(r,g,b,kind){
+  const mx=Math.max(r,g,b), mn=Math.min(r,g,b), v=mx/255, sat=mx?(mx-mn)/mx:0; if(mx===mn) return false;
+  let h = mx===r ? 60*(((g-b)/(mx-mn))%6) : mx===g ? 60*((b-r)/(mx-mn)+2) : 60*((r-g)/(mx-mn)+4); if(h<0) h+=360;
+  if(kind==='red') return (h<14||h>350) && sat>.45 && v>.35;
+  if(kind==='blue') return h>195 && h<255 && sat>.4 && v>.3;
+  return h>=280 && h<=352 && sat>.18 && v>.45 && r>g+35;   // 분홍·자홍·핫핑크
+}
+function dwMask(img, kind){
+  const S=Math.min(1, 900/Math.max(img.naturalWidth,img.naturalHeight)), w=Math.max(1,Math.round(img.naturalWidth*S)), h=Math.max(1,Math.round(img.naturalHeight*S));
+  const c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(img,0,0,w,h);
+  const d=x.getImageData(0,0,w,h).data; let line=new Uint8Array(w*h), nLine=0;
+  for(let i=0;i<w*h;i++){ if(dwIsLine(d[4*i],d[4*i+1],d[4*i+2],kind)){ line[i]=1; nLine++; } }
+  if(nLine<20) return {w,h,nLine};
+  for(let k=0;k<2;k++){ const o=new Uint8Array(w*h); // 끊긴 선을 잇기 위해 조금 두껍게
+    for(let y=0;y<h;y++) for(let X=0;X<w;X++){ if(!line[y*w+X]) continue; for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){ const yy=y+dy, xx=X+dx; if(yy>=0&&yy<h&&xx>=0&&xx<w) o[yy*w+xx]=1; } }
+    line=o; }
+  // 바깥에서 채워 들어가 바깥 영역을 표시하고, 남은 영역 중 가장 큰 덩어리를 안쪽으로 봄
+  const lab=new Int32Array(w*h); const q=new Int32Array(w*h);
+  const fill=(start,id)=>{ let a=0,b=0,n=0; q[b++]=start; lab[start]=id; while(a<b){ const i=q[a++]; n++; const y=(i/w)|0, X=i-y*w;
+      for(const j of [X>0?i-1:-1, X<w-1?i+1:-1, y>0?i-w:-1, y<h-1?i+w:-1]) if(j>=0 && !lab[j] && !line[j]){ lab[j]=id; q[b++]=j; } } return n; };
+  for(let X=0;X<w;X++){ for(const i of [X,(h-1)*w+X]) if(!lab[i]&&!line[i]) fill(i,1); }
+  for(let y=0;y<h;y++){ for(const i of [y*w,y*w+w-1]) if(!lab[i]&&!line[i]) fill(i,1); }
+  let best=0,bestN=0,id=2; for(let i=0;i<w*h;i++) if(!lab[i]&&!line[i]){ const n=fill(i,id); if(n>bestN){bestN=n;best=id;} id++; }
+  const ins=new Uint8Array(w*h); let closed=true;
+  if (bestN < w*h*0.003){ // 선이 닫혀 있지 않으면 선 점들을 감싸는 다각형(볼록 껍질) 안쪽을 씀
+    closed=false; const P=[]; for(let i=0;i<w*h;i+=2) if(line[i]) P.push([i%w,(i/w)|0]);
+    P.sort((a,b)=>a[0]-b[0]||a[1]-b[1]); const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+    const lo=[],up=[]; for(const p of P){ while(lo.length>=2&&cr(lo.at(-2),lo.at(-1),p)<=0) lo.pop(); lo.push(p); } for(const p of P.slice().reverse()){ while(up.length>=2&&cr(up.at(-2),up.at(-1),p)<=0) up.pop(); up.push(p); }
+    const hull=lo.slice(0,-1).concat(up.slice(0,-1)); const cc=document.createElement('canvas'); cc.width=w; cc.height=h; const cx=cc.getContext('2d',{willReadFrequently:true});
+    cx.beginPath(); hull.forEach((p,k)=>k?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1])); cx.closePath(); cx.fill(); const hd=cx.getImageData(0,0,w,h).data;
+    for(let i=0;i<w*h;i++) if(hd[4*i+3]>127 && !line[i]) { ins[i]=1; bestN++; }
+  } else for(let i=0;i<w*h;i++) if(lab[i]===best) ins[i]=1;
+  let n=0; for(let i=0;i<w*h;i++) n+=ins[i];
+  return {w,h,nLine,ins,nIn:n,closed,line};
+}
+function dwPlace(M, I, mpp, sbM){
+  const D=I.D, E=I.eq, across=D.port?D.Wd:D.L, {w,h,ins}=M;
+  const II=new Int32Array((w+1)*(h+1)); // 적분 영상: 사각형이 전부 안쪽인지 바로 확인
+  for(let y=0;y<h;y++){ let row=0; for(let x=0;x<w;x++){ row+=ins[y*w+x]; II[(y+1)*(w+1)+x+1]=II[y*(w+1)+x+1]+row; } }
+  const full=(x0,y0,x1,y1)=>{ if(x0<0||y0<0||x1>w||y1>h||x1<=x0||y1<=y0) return false; return II[y1*(w+1)+x1]-II[y0*(w+1)+x1]-II[y1*(w+1)+x0]+II[y0*(w+1)+x0]===(x1-x0)*(y1-y0); };
+  const aPx=across/mpp, dPx=D.proj/mpp, pPx=D.pitch/mpp, sPx=sbM/mpp;
+  if(aPx<1||dPx<1) return {err:'축척이 너무 작습니다. 도면 가로 실제 길이를 확인하세요.'};
+  let best=null;
+  for(let k=0;k<8;k++){ // 열 시작 위치를 조금씩 바꿔 가장 많이 들어가는 배치를 고름
+    const tables=[]; let nRow=0;
+    for(let yb=h-1-k*pPx/8; yb-dPx>=0; yb-=pPx){
+      const y0=Math.floor(yb-dPx), y1=Math.ceil(yb); let x=0, got=0;
+      while(x+aPx<=w){ const x0=Math.floor(x), x1=Math.ceil(x+aPx);
+        if(full(Math.floor(x0-sPx),Math.floor(y0-sPx),Math.ceil(x1+sPx),Math.ceil(y1+sPx))){ tables.push([x,y0,aPx,y1-y0]); got++; x+=aPx; } else x+=Math.max(1,aPx/6); }
+      if(got) nRow++;
+    }
+    if(!best || tables.length>best.tables.length) best={tables,nRow};
+  }
+  const nMod=best.tables.length*D.rows;
+  return {...best, nMod, kw:nMod*E.modW/1000, areaM2:M.nIn*mpp*mpp, across, mpp};
+}
+async function dwRun(){
+  const I=lastDI; if(!I){ $('dwMsg').textContent='먼저 왼쪽에 부지 정보를 넣어 설계를 계산하세요.'; return; }
+  const src=dwSrcNow(); if(!src){ $('dwMsg').textContent="도면 이미지가 없습니다. '도면 이미지 바꾸기'로 올리거나 1단계에서 사진을 넣으세요."; return; }
+  $('dwMsg').textContent='분홍색 선을 찾는 중…';
+  try{
+    const img=await dwLoad(src), kind=$('dwCol').value, M=dwMask(img,kind);
+    const colN={pink:'분홍색',red:'빨간색',blue:'파란색'}[kind];
+    if(M.nLine<20 || !M.nIn){ $('dwMsg').textContent=`도면에서 ${colN} 선을 찾지 못했습니다. 선 색을 바꿔 보거나, 선을 더 진하게 그린 이미지를 올려 주세요.`; $('dwOut').innerHTML=''; return; }
+    const len=+$('dwLen').value||0; let mpp, how;
+    if(len>0){ mpp=len/M.w; how=`도면 가로 ${len}m 기준`; }
+    else if(I.area>0){ mpp=Math.sqrt(I.area/M.nIn); how=`선 안쪽 = 부지 면적 ${won(I.area)}㎡로 맞춤`; }
+    else { $('dwMsg').textContent='축척을 알 수 없습니다. 도면 가로 실제 길이(m)나 왼쪽 부지 면적을 넣어 주세요.'; return; }
+    const sbM = $('dwSb').value!=='' ? +$('dwSb').value : (I.roof?1:3);
+    const R=dwPlace(M,I,mpp,sbM); if(R.err){ $('dwMsg').textContent=R.err; return; }
+    dwLast={...R,how,sbM,closed:M.closed}; dsSet('dwRes',{n:R.nMod,kw:+R.kw.toFixed(1),rows:R.nRow,len,sb:sbM,col:kind});
+    dwDraw(img,M,R,I,how,sbM);
+  }catch(e){ console.warn(e); $('dwMsg').textContent=e?.message||'도면을 처리하지 못했습니다.'; }
+}
+function dwDraw(img,M,R,I,how,sbM){
+  const {w,h}=M, E=I.eq; const c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d');
+  const id=x.createImageData(w,h); for(let i=0;i<w*h;i++) if(M.ins[i]){ id.data[4*i]=46; id.data[4*i+1]=160; id.data[4*i+2]=90; id.data[4*i+3]=46; }
+  x.putImageData(id,0,0); const zone=c.toDataURL();
+  const st=Math.max(.6,w/700);
+  const rect=R.tables.map(([X,Y,W,H])=>`<rect x="${X.toFixed(1)}" y="${Y.toFixed(1)}" width="${(W-st*.6).toFixed(1)}" height="${H.toFixed(1)}" fill="#1f5fa8" fill-opacity=".85" stroke="#fff" stroke-width="${(st*.4).toFixed(2)}"/>`).join('');
+  const scaleM=[5,10,20,50,100,200].find(v=>v/R.mpp>w*.12)||200, sl=scaleM/R.mpp;
+  $('dwOut').innerHTML=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="도면 기준 모듈 배치"><image href="${esc(dwSrcNow())}" width="${w}" height="${h}" preserveAspectRatio="none"/><image href="${zone}" width="${w}" height="${h}"/>${rect}
+    <g transform="translate(${w*.04},${h-h*.05})"><rect width="${sl}" height="${4*st}" fill="#12345a"/><text y="${-4*st}" font-size="${12*st}" fill="#12345a" style="paint-order:stroke;stroke:#fff;stroke-width:${3*st}px">${scaleM}m</text></g>
+    <text x="${w-14*st}" y="${22*st}" font-size="${14*st}" font-weight="700" text-anchor="end" fill="#12345a" style="paint-order:stroke;stroke:#fff;stroke-width:${3*st}px">N ↑</text></svg>
+    <table class="stack" style="margin-top:10px"><tbody>
+    <tr><td style="width:12em">놓인 모듈</td><td><b>${won(R.nMod)}장 · ${won(Math.round(R.kw))}kWp</b> (${E.modW}W, 구조물 ${R.nRow}열, ${I.D.rows}단 ${I.D.port?'세로':'가로'} 배치)</td></tr>
+    <tr><td>목표 용량과 비교</td><td>${R.nMod>=E.nMod?`목표 ${won(E.nMod)}장보다 <b>${won(R.nMod-E.nMod)}장 더</b> 놓을 수 있습니다.`:`목표 ${won(E.nMod)}장 중 <b style="color:var(--bad)">${won(E.nMod-R.nMod)}장이 모자랍니다.</b>`}</td></tr>
+    <tr><td>선 안쪽 면적</td><td>약 ${won(Math.round(R.areaM2))}㎡ (${how})</td></tr>
+    <tr><td>열 간격·띄운 거리</td><td>열 간격 ${I.D.pitch.toFixed(2)}m (동지 그림자 기준), 경계선에서 ${sbM}m</td></tr></tbody></table>
+    <p class="note" style="margin-top:6px">${M.closed?'':'선이 끝까지 닫혀 있지 않아, 선 점들을 감싸는 다각형 안쪽을 썼습니다. '}초록색은 찾은 경계 안쪽입니다. 예상 배치이며, 실제 배치는 측량·구조 검토 뒤 확정합니다.</p>`;
+  $('dwMsg').textContent=`${won(R.nMod)}장 (${won(Math.round(R.kw))}kWp)을 배치했습니다.`;
+}
+$('dwRun').addEventListener('click',dwRun);
+$('dwUp').addEventListener('click',()=>$('dwFile').click());
+$('dwFile').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  let blob=f; try{ blob=await shrink(f); }catch{}
+  $('dwMsg').textContent='도면을 저장하는 중…';
+  try{ if(fassets){ const a=await fassets.upload(new File([blob],'도면.jpg',{type:'image/jpeg'})); dsSet('dwImg', a.url||('/_blob/'+a.id)); }
+       else throw 0; }
+  catch{ dsSet('dwImg',null); dwSrc=URL.createObjectURL(blob); const p=$('preview'); p.src=dwSrc; p.hidden=false; }
+  dwRun(); });
+for (const id of ['dwLen','dwSb']) $(id).addEventListener('change',()=>{ dsSet(id,$(id).value); if(dwLast) dwRun(); });
+$('dwCol').addEventListener('change',()=>{ dsSet('dwCol',$('dwCol').value); if(dwLast) dwRun(); });
+setTimeout(()=>{ try{ dwRestore(); }catch{} },0);
+function dwRestore(){ const st=dsGet(); $('dwLen').value=st.dwLen||''; $('dwSb').value=st.dwSb||''; $('dwCol').value=st.dwCol||'pink'; $('dwOut').innerHTML=''; dwLast=null;
+  $('dwMsg').textContent = st.dwRes ? `지난 배치: ${won(st.dwRes.n)}장 (${won(Math.round(st.dwRes.kw))}kWp). '분홍선 기준으로 배치하기'를 누르면 다시 그립니다.` : ''; }
 document.querySelectorAll('.dsview button').forEach(b=>b.addEventListener('click',()=>{ dsView=b.dataset.v; document.querySelectorAll('.dsview button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); $('dsPick').hidden = dsView!=='2d'; dsRe(); }));
 document.querySelectorAll('#dsStr button').forEach(b=>b.addEventListener('click',()=>{ dsSet('str',b.dataset.s); $('dsKg').value=''; $('dsWonKg').value=''; dsRe(); }));
 for (const id of ['dsKg','dsWonKg']) $(id).addEventListener('input',dsRe);
@@ -3212,7 +3337,7 @@ function prjOpen(k){
   const p=prjLoad()[k]; if(!p) return;
   curKey=k; prjLastH=''; addrAskHide();
   for (const [id,v] of Object.entries(p.inputs||{})){ const e=$(id); if(!e) continue; if(e.type==='checkbox') e.checked=!!v; else e.value=v; }
-  try{ segSync(); }catch{} try{ saleUI(); }catch{}
+  try{ segSync(); }catch{} try{ saleUI(); }catch{} try{ dwRestore(); }catch{}
   prjCommitted=$('addr').value.trim();
   try{ watchFiles(); }catch{}
   render();
