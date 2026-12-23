@@ -230,6 +230,8 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
 .boqt input.boqTx[data-ed]{color:var(--teal)}
 .boqt .boqh{font-size:12.5px;color:var(--mute)}
 .boqt .boqh b{color:var(--ink)}
+.boqown{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--ink);margin-top:4px;white-space:nowrap;cursor:pointer}.boqown input{width:18px;height:18px;min-height:0}
+.boqk{display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:12.5px}.boqk select{width:auto;min-height:32px;padding:2px 4px}.boqk input{width:4.5em;text-align:right;min-height:32px;padding:2px 6px}
 .boqb{white-space:nowrap;font-size:12.5px}.boqb input{width:6.2em;text-align:right;min-height:32px;padding:2px 6px;font-variant-numeric:tabular-nums}
 .boqt input.boqUp{width:7.4em;text-align:right;min-height:36px;padding:4px 8px;font-variant-numeric:tabular-nums}
 .boqt input.boqUp.ed{border-color:var(--teal);font-weight:700;background:color-mix(in srgb,var(--teal) 8%,transparent)}
@@ -2295,6 +2297,15 @@ const BOQ_CAB0 = sp => { const a=cabA(sp);
   if(/GV/.test(sp)) return a>=35?7000:3500;
   return Math.round(2500+(a||6)*650); };
 const cabBasis = sp => /PV/.test(sp)?`PV 전용 ${cabA(sp)||4}㎟ 1C 기준` : /CNCV/.test(sp)?`CNCV-W ${cabA(sp)}㎟ 3C 기준` : /STP/.test(sp)?'STP 2P 기준' : /GV/.test(sp)?`GV ${cabA(sp)}㎟ 기준` : `F-CV ${cabA(sp)||6}㎟ 4C 기준`;
+// 한전 표준시설부담금 (전기공급약관 별표4, 2023.7.1 이후 신청분, VAT 별도로 알려진 값). 한전 사이버지점에서 현행 단가 확인 후 고쳐 쓰기
+const KEP_STD=[['low5','저압 기본 (계약전력 5kW까지)',306000,588000,'원'],['lowKw','저압 기본 (5kW 초과 1kW당)',121000,141000,'원/kW'],['hvKw','고압·특고압 기본 (1kW당)',24000,50000,'원/kW'],
+  ['baseD','기본거리 (이 거리까지는 거리 부담 없음)',200,50,'m'],['lowM','저압 신설거리 1m당 (삼상)',53000,75000,'원/m'],['hvM','고압·특고압 신설거리 1m당',53000,137000,'원/m']];
+const kepOv=()=>{ try{ return JSON.parse(localStorage.getItem('solar-kepstd')||'{}'); }catch{ return {}; } };
+const kepV=(k,sup)=>{ const o=kepOv()[k+'_'+sup]; if(o>=0&&o!==''&&o!=null) return +o; const r=KEP_STD.find(x=>x[0]===k); return sup==='ug'?r[3]:r[2]; };
+function kepFee(cap,st){ const sup=st.kepSup||'oh', d=Math.max(0,+(st.kepDist??0)), low=cap<100;
+  const base= low ? kepV('low5',sup)+Math.max(0,cap-5)*kepV('lowKw',sup) : cap*kepV('hvKw',sup);
+  const over=Math.max(0,d-kepV('baseD',sup)), dist=over*kepV(low?'lowM':'hvM',sup);
+  return {sup,d,low,base,over,dist,tot:Math.round(base+dist),big:cap>1000}; }
 function boqItems(I){
   const C=costs(I), E=I.eq, G=dsGeo, cap=I.cap, st=dsGet(), A=k=>(C.items.find(x=>x.k===k)||{amt:0}).amt;
   const sk=st.str||(I.roof?'al':'hdg'), kgkw=+$('dsKg').value||DS_STR[sk].kg, wt=Math.round(E.dcKw*kgkw);
@@ -2318,9 +2329,9 @@ function boqItems(I){
   const eUsed=L.slice(eStart).reduce((a,r)=>a+r.q*r.up0,0);
   add('전기공사','eLab','전기 설치 공사','배선·결선·접지·시험 (인건비)',E.dcKw,'kW',Math.max(eAmt-eUsed,E.dcKw*30000)/Math.max(E.dcKw,1),'노무비');
   if(!I.roof) add('토목','civ','토목 공사','정지·배수·펜스',area,'㎡',A('civil')/Math.max(area,1),'노무비');
-  add('계통연계','grid','한전 부담금',`계통연계 공사비 부담금 (한전 납부) · ${cap<100?'저압':'특고압'} · 인입점까지 약 ${Math.round(run)}m`,1,'식',A('grid'),'경비');
+  const KF=kepFee(cap,st); add('계통연계','grid','한전 부담금',`표준시설부담금 · ${KF.low?'저압':'특고압'} ${KF.sup==='ug'?'지중':'공중'} · 한전 선로까지 ${won(KF.d)}m`,1,'식',KF.tot,'경비'); L[L.length-1].kf=KF;
   add('설계·인허가','des','설계·구조 검토·인허가·감리','외부 기술사·설계업체·행정사 위탁',1,'식',A('design'),'경비');
-  const ov=st.boqUp||{}, tx=st.boqTx||{}; L.forEach(r=>{ r.sp0=r.sp; r.n0=r.n; if(tx[r.k]?.n) r.n=tx[r.k].n; if(tx[r.k]?.sp!=null&&tx[r.k].sp!=='') r.sp=tx[r.k].sp; r.txEd=!!(tx[r.k]&&(tx[r.k].n||tx[r.k].sp)); r.up=ov[r.k]>=0&&ov[r.k]!==''&&ov[r.k]!=null?+ov[r.k]:r.up0; r.amt=r.q*r.up; r.edit=ov[r.k]!=null; });
+  const ov=st.boqUp||{}, tx=st.boqTx||{}; L.forEach(r=>{ r.sp0=r.sp; r.n0=r.n; if(tx[r.k]?.n) r.n=tx[r.k].n; if(tx[r.k]?.sp!=null&&tx[r.k].sp!=='') r.sp=tx[r.k].sp; r.txEd=!!(tx[r.k]&&(tx[r.k].n||tx[r.k].sp)); r.up=ov[r.k]>=0&&ov[r.k]!==''&&ov[r.k]!=null?+ov[r.k]:r.up0; r.full=r.q*r.up; r.own=!!(st.boqOwner||{})[r.k]; r.amt=r.own?0:r.full; r.edit=ov[r.k]!=null; });
   return {L, C};
 }
 function boqHTML(I){
@@ -2335,14 +2346,22 @@ function boqHTML(I){
     : r.k==='inv' ? bIn(r,'unit',r.up,'1대당',I.eq.invKw?`<div class="note" style="margin:2px 0 0">kW당 ${won(Math.round(r.up/I.eq.invKw))}원</div>`:'')
     : (r.k==='str'||r.k==='strI')&&I.eq.dcKw ? bIn(r,'kw',r.amt/I.eq.dcKw,'kW당')
     : r.k.startsWith('cab') ? bIn(r,'cab',BOQ_CAB(r.sp0),'기준 m당',`<div class="note" style="margin:2px 0 0">${cabBasis(r.sp0)}${r.edit&&Math.round(r.up)!==BOQ_CAB(r.sp0)?' · 이 줄은 단가를 따로 고침':''}</div>`)
+    : r.k==='grid'&&r.kf ? `<div class="boqk"><select class="kepSup" aria-label="한전 공급 방식"><option value="oh"${r.kf.sup==='oh'?' selected':''}>공중(전주)</option><option value="ug"${r.kf.sup==='ug'?' selected':''}>지중</option></select>
+        한전 선로까지 <input class="kepDist" type="text" inputmode="numeric" value="${won(r.kf.d)}" aria-label="한전 기존 선로까지 거리 (m)"> m</div>
+        <div class="note" style="margin:2px 0 0">기본 ${won(Math.round(r.kf.base))}원${r.kf.over?` + 거리 ${won(r.kf.over)}m × ${won(kepV(r.kf.low?'lowM':'hvM',r.kf.sup))}원`:' (기본거리 이내)'}${r.edit?' · 단가 칸을 직접 고침':''}${r.kf.big?'<br><b style="color:var(--warn,#b45309)">1MW 초과는 한전 설계 금액(설계조정시설공사비)으로 정해져 참고값입니다</b>':''}</div>`
     : r.u==='식'?'일괄' : r.u==='㎡'?`㎡당 <b>${won(Math.round(r.up))}원</b>` : '';
   const body=L.map(r=>{ let gh=''; if(r.g!==g0){ const sub=L.filter(x=>x.g===r.g).reduce((a,x)=>a+x.amt,0);
       gh=`<tr class="boqg"><td colspan="5">${esc(r.g)}</td><td class="n">${f(sub)}</td><td class="n">${(sub/direct*100).toFixed(1)}%</td></tr>`; } g0=r.g;
     return gh+`<tr><td><input class="boqTx boqn" data-k="${r.k}" data-f="n" value="${esc(r.n)}" aria-label="품목 이름"${r.txEd?' data-ed="1"':''}><input class="boqTx boqs" data-k="${r.k}" data-f="sp" value="${esc(r.sp)}" aria-label="${esc(r.n)} 규격"></td><td class="n">${won(r.q)}</td><td class="c">${r.u}</td>
       <td class="n"><input class="boqUp${r.edit?' ed':''}" data-k="${r.k}" type="text" inputmode="numeric" value="${won(Math.round(r.up))}" aria-label="${esc(r.n)} 단가 (원)"></td>
-      <td class="boqh">${hint(r)}</td><td class="n"><b>${f(r.amt)}</b></td><td class="c">${r.cls}</td></tr>`; }).join('');
+      <td class="boqh">${hint(r)}${r.k==='grid'?`<label class="boqown"><input type="checkbox" class="boqOwn" data-k="${r.k}"${r.own?' checked':''}> 사업주 부담 (공사 금액에서 빼기)</label>`:''}</td><td class="n">${r.own?`<s style="color:var(--mute)">${f(r.full)}</s><div class="note" style="margin:0">사업주 부담</div>`:`<b>${f(r.amt)}</b>`}</td><td class="c">${r.own?'별도':r.cls}</td></tr>`; }).join('');
   const pin=(id,v,l)=>`<input id="${id}" type="number" min="0" max="50" step="0.5" value="${v}" aria-label="${l}" style="width:5em;text-align:right">%`;
   return `<div class="scroll"><table class="boqt"><thead><tr><th>품목 · 규격</th><th class="n">수량</th><th class="c">단위</th><th class="n">단가 (원)</th><th>단가 기준 (원)</th><th class="n">금액 (원)</th><th class="c">구분</th></tr></thead><tbody>${body}</tbody></table></div>
+    <details style="margin:10px 0 0"><summary><b>한전 부담금 계산 단가표</b> (표준시설부담금)</summary>
+      <table class="boqt" style="max-width:640px;margin-top:6px"><thead><tr><th>항목</th><th class="n">공중</th><th class="n">지중</th><th class="c">단위</th></tr></thead>
+      <tbody>${KEP_STD.map(([k,n,,,u])=>`<tr><td>${n}</td>${['oh','ug'].map(sp=>{ const ov=kepOv()[k+'_'+sp]!=null; return `<td class="n"><input class="kepStd${ov?' ed':''}" data-b="${k}_${sp}" type="text" inputmode="numeric" value="${won(kepV(k,sp))}" aria-label="${n} ${sp==='ug'?'지중':'공중'}" style="width:7.5em;text-align:right;min-height:32px;padding:2px 8px${ov?';border-color:var(--teal);font-weight:700':''}"></td>`; }).join('')}<td class="c">${u}</td></tr>`).join('')}</tbody></table>
+      <p class="note" style="margin:6px 0 0">계산: 저압(100kW 미만)은 5kW까지 기본금 + 초과 kW × 단가, 그 이상은 kW × 고압 단가. 여기에 한전 기존 선로에서 기본거리를 넘는 거리 × m당 단가를 더합니다. 값은 한전 전기공급약관 별표4(2023.7.1 이후 신청분, 부가세 별도)로 알려진 단가이고, 개정될 수 있으니 한전 사이버지점에서 현행 단가를 확인해 고치세요. 고친 값은 모든 프로젝트에 공통으로 저장됩니다. 1MW 초과 발전소와 선로 보강이 필요한 경우는 한전이 설계 금액으로 따로 정하므로 한전 접수 후 받은 금액을 단가 칸에 넣으세요.</p>
+      <div class="prjbar" style="margin:6px 0 0"><button type="button" class="ghost" id="kepStdReset" style="min-height:32px;padding:2px 10px">한전 단가 처음 값으로</button></div></details>
     <details style="margin:10px 0 0"><summary><b>케이블 m당 기준 단가표</b> (예시)</summary>
       <table class="stack" style="margin-top:6px"><thead><tr><th>케이블</th><th class="n">m당 단가 (원)</th></tr></thead><tbody>${CAB_STD.map(([n])=>{ const k=cabBasis(n), ov=cabOv()[k]>0; return `<tr><td>${n}</td><td class="n"><input class="cabStd${ov?' ed':''}" data-b="${esc(k)}" type="text" inputmode="numeric" value="${won(BOQ_CAB(n))}" aria-label="${n} m당 단가" style="width:8em;text-align:right;min-height:32px;padding:2px 8px${ov?';border-color:var(--teal);font-weight:700':''}"></td></tr>`; }).join('')}</tbody></table>
       <div class="prjbar" style="margin:6px 0 0"><button type="button" class="ghost" id="cabStdReset" style="min-height:32px;padding:2px 10px">케이블 기준 단가 처음 값으로</button></div>
@@ -2415,7 +2434,7 @@ function qtRender(){
   let body='';
   groups.forEach(g=>{ const rs=L.filter(r=>r.g===g), sub=rs.reduce((a,r)=>a+r.amt,0);
     if(detail){ body+=`<tr class="qg"><td colspan="5">${esc(g)}</td><td class="n">${f(sub)}</td></tr>`;
-      body+=rs.map(r=>`<tr><td>${esc(r.n)}</td><td>${esc(r.sp)}</td><td class="n">${won(r.q)}</td><td>${r.u}</td><td class="n">${f(r.up)}</td><td class="n">${f(r.amt)}</td></tr>`).join(''); }
+      body+=rs.map(r=>r.own?`<tr><td>${esc(r.n)}</td><td>${esc(r.sp)}</td><td colspan="4" style="text-align:center">사업주 부담 (별도, 견적 금액에 포함하지 않음)</td></tr>`:`<tr><td>${esc(r.n)}</td><td>${esc(r.sp)}</td><td class="n">${won(r.q)}</td><td>${r.u}</td><td class="n">${f(r.up)}</td><td class="n">${f(r.amt)}</td></tr>`).join(''); }
     else body+=`<tr><td>${esc(g)}</td><td>${[...new Set(rs.map(r=>r.n))].map(esc).join(', ')}</td><td class="n">1</td><td>식</td><td class="n">${f(sub)}</td><td class="n">${f(sub)}</td></tr>`; });
   const pf = showCt ? S.pfA : S.pfA+S.ctA;
   const ex=[['일반관리비',S.gmA],[showCt?'이윤':'이윤·예비비',pf]].concat(showCt&&S.ctA?[['예비비',S.ctA]]:[]);
@@ -2432,8 +2451,8 @@ function qtRender(){
    <table><tbody>
      <tr><th style="width:9em">대금 지급</th><td>${esc(q.pay||'계약금 30% · 중도금 60% (기자재 반입 시) · 잔금 10% (준공·사용전검사 후)')}</td></tr>
      ${q.period?`<tr><th>공사 기간</th><td>${esc(q.period)}</td></tr>`:''}
-     <tr><th>포함</th><td>위 내역의 기자재 공급·설치, 전기 공사, ${I.roof?'':'토목 공사, '}한전 부담금(계통연계 공사비), 설계·구조 검토·인허가 서류(외부 전문업체 위탁)</td></tr>
-     <tr><th>불포함</th><td>토지 매입·임대료, 한전 계통 보강 등 추가 부담금, 인허가 관청 수수료·채권, 측량·지반 조사, 보험료(별도 협의)</td></tr>
+     <tr><th>포함</th><td>위 내역의 기자재 공급·설치, 전기 공사, ${I.roof?'':'토목 공사, '}${L.some(r=>r.k==='grid'&&r.own)?'':'한전 부담금(계통연계 공사비), '}설계·구조 검토·인허가 서류(외부 전문업체 위탁)</td></tr>
+     <tr><th>불포함</th><td>${L.filter(r=>r.own).map(r=>esc(r.n)+'(사업주 부담)').join(', ')}${L.some(r=>r.own)?', ':''}토지 매입·임대료, 한전 계통 보강 등 추가 부담금, 인허가 관청 수수료·채권, 측량·지반 조사, 보험료(별도 협의)</td></tr>
      <tr><th>유의 사항</th><td><ul><li>예상 설계 기준 견적이며, 현장 실측·구조 검토·한전 협의 결과에 따라 금액이 달라질 수 있습니다.</li><li>기자재 가격·환율이 크게 바뀌면 협의하여 조정할 수 있습니다.</li><li>발전량·수익은 날씨와 운영 조건에 따라 달라지며 이 견적서는 이를 약속하지 않습니다.</li></ul></td></tr>
    </tbody></table>`;
 }
@@ -2832,6 +2851,10 @@ $('boqCsv').addEventListener('click',async()=>{
 // 내역서 단가·비율 고치기 (칸을 벗어나거나 Enter 때 저장하고 다시 계산)
 $('dsBoq').addEventListener('change',e=>{ const t=e.target;
   if(t.classList.contains('boqUp')){ const o={...(dsGet().boqUp||{})}; const v=t.value.replace(/[^\d]/g,''); if(v==='') delete o[t.dataset.k]; else o[t.dataset.k]=+v; dsSet('boqUp',o); }
+  else if(t.classList.contains('kepSup')) dsSet('kepSup',t.value);
+  else if(t.classList.contains('kepDist')) dsSet('kepDist',+t.value.replace(/[^\d]/g,'')||0);
+  else if(t.classList.contains('kepStd')){ const c=kepOv(), v=t.value.replace(/[^\d]/g,''); if(v==='') delete c[t.dataset.b]; else c[t.dataset.b]=+v; try{ localStorage.setItem('solar-kepstd',JSON.stringify(c)); }catch{} }
+  else if(t.classList.contains('boqOwn')){ const a={...(dsGet().boqOwner||{})}; if(t.checked) a[t.dataset.k]=true; else delete a[t.dataset.k]; dsSet('boqOwner',a); }
   else if(t.classList.contains('boqTx')){ const a={...(dsGet().boqTx||{})}, k=t.dataset.k; a[k]={...(a[k]||{})}; a[k][t.dataset.f]=t.value.trim(); if(!a[k].n&&!a[k].sp) delete a[k]; dsSet('boqTx',a); }
   else if(t.classList.contains('boqB')){ const v=+t.value.replace(/[^\d]/g,''), k=t.dataset.k, o={...(dsGet().boqUp||{})}, I=lastDI, row=dsBoqRows.find(r=>r.k===k);
     if(t.dataset.m==='cab'){ const c=cabOv(); const b=cabBasis(t.dataset.sp); if(v>0) c[b]=v; else delete c[b]; try{ localStorage.setItem('solar-cabstd',JSON.stringify(c)); }catch{} delete o[k]; }
@@ -2842,8 +2865,8 @@ $('dsBoq').addEventListener('change',e=>{ const t=e.target;
   else if(['boqGm','boqPf','boqCt'].includes(t.id)) dsSet(t.id, t.value===''?null:+t.value);
   else return;
   if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } });
-$('dsBoq').addEventListener('input',e=>{ const t=e.target; if(!/\b(boqUp|boqB|cabStd)\b/.test(t.className)) return; const d=t.value.replace(/[^\d]/g,''); const pos=t.value.length-t.selectionStart; t.value=d?(+d).toLocaleString('ko-KR'):''; try{ const n=Math.max(0,t.value.length-pos); t.setSelectionRange(n,n); }catch{} });
-$('dsBoq').addEventListener('click',e=>{ if(e.target.id==='boqTxReset'){ dsSet('boqTx',null); if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } return; } if(e.target.id==='cabStdReset'){ try{ localStorage.removeItem('solar-cabstd'); }catch{} if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } return; } if(e.target.id!=='boqReset') return; dsSet('boqUp',null); if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } });
+$('dsBoq').addEventListener('input',e=>{ const t=e.target; if(!/\b(boqUp|boqB|cabStd|kepStd|kepDist)\b/.test(t.className)) return; const d=t.value.replace(/[^\d]/g,''); const pos=t.value.length-t.selectionStart; t.value=d?(+d).toLocaleString('ko-KR'):''; try{ const n=Math.max(0,t.value.length-pos); t.setSelectionRange(n,n); }catch{} });
+$('dsBoq').addEventListener('click',e=>{ if(e.target.id==='kepStdReset'){ try{ localStorage.removeItem('solar-kepstd'); }catch{} if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } return; } if(e.target.id==='boqTxReset'){ dsSet('boqTx',null); if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } return; } if(e.target.id==='cabStdReset'){ try{ localStorage.removeItem('solar-cabstd'); }catch{} if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } return; } if(e.target.id!=='boqReset') return; dsSet('boqUp',null); if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } });
 $('dwUp').addEventListener('click',()=>$('dwFile').click());
 $('dwFile').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
   let blob=f; try{ blob=await shrink(f); }catch{}
