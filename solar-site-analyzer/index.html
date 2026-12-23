@@ -696,6 +696,7 @@ function basisHTML(I,C,F){
   const mod = C.items.find(x=>x.k==='module'), wp = mod ? mod.per/1000 : 0, ct = I.mode==='contract';
   const cells = [
     ['탄소 등급', ct ? `${I.cft}등급${I.cft===4?' (기본 기준)':''}` : 'RPS (등급 무관)'],
+    ...(ct && I.eq?.mod && cfOf(I.eq.mod) ? [['선택 모듈', `${I.eq.mod.maker} ${I.eq.mod.model} · ${cfOf(I.eq.mod).t}등급(${cfOf(I.eq.mod).src})`]] : []),
     ['모듈 가격', `${won(Math.round(wp))}원/Wp${I.modWp>0?' (견적 입력)':''}`],
     ['공사비', `kW당 ${won(Math.round(C.total/Math.max(I.cap,1)))}원${C.manual?' (직접 입력)':' (자동)'}`],
     ['판매 단가', ct ? `${won(Math.round(fixedMWh(I)))}원/MWh (입찰 ${won(Math.min(I.bidP,BID_CAP[isJeju(I)?'jeju':'land']))}${I.cfp?` + 우대 ${won(I.cfp)}`:''})` : `SMP ${I.smp} + REC ${won(I.rec)}×${I.w}`],
@@ -706,7 +707,7 @@ function basisHTML(I,C,F){
     const cap=BID_CAP[isJeju(I)?'jeju':'land'], auto=$('bidAuto')?.checked;
     const J={...I, cft:4, cfp:CF_TIER[4][0], bidP: auto?Math.floor(cap*(1-(BID_DISC[4]??0))):I.bidP, modWp: I.mwg?.[4]||I.modWp};
     const Cj=costs(J), Fj=finance(J,Cj);
-    alt = `<p class="note" style="margin:6px 0 0">기본 기준(4등급)으로 보면 총사업비 <b>${eok(Cj.total+Cj.landBuy)}</b>, 자기자본 IRR <b>${pct(Fj.eIrr)}</b>입니다. 지금 숫자는 ${I.cft}등급 기준이라 ${Math.abs(C.total-Cj.total)<1e6?'사업비는 같고':`사업비가 ${mil(Math.abs(C.total-Cj.total))}백만원 ${C.total>Cj.total?'더 들고':'덜 들고'}`}, IRR은 ${((F.eIrr-Fj.eIrr)*100).toFixed(1)}%p ${F.eIrr>=Fj.eIrr?'높습니다':'낮습니다'}.</p>`;
+    alt = `<p class="note" style="margin:6px 0 0"><button type="button" class="ghost" id="basis4" style="min-height:32px;padding:3px 10px;font-size:13px;margin-right:6px">4등급 기준으로 바꾸기</button>기본 기준(4등급)으로 보면 총사업비 <b>${eok(Cj.total+Cj.landBuy)}</b>, 자기자본 IRR <b>${pct(Fj.eIrr)}</b>입니다. 지금 숫자는 ${I.cft}등급 기준이라 ${Math.abs(C.total-Cj.total)<1e6?'사업비는 같고':`사업비가 ${mil(Math.abs(C.total-Cj.total))}백만원 ${C.total>Cj.total?'더 들고':'덜 들고'}`}, IRR은 ${((F.eIrr-Fj.eIrr)*100).toFixed(1)}%p ${F.eIrr>=Fj.eIrr?'높습니다':'낮습니다'}.</p>`;
   }
   return `<div class="basisbox"><b>산정 기준</b><dl>${cells.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>${alt}</div>`;
 }
@@ -1985,7 +1986,8 @@ function pickEquip(t,id){
   const list = t==='mod'?MODS():INVS(), o=list.find(x=>x.id===id);
   $(t==='mod'?'modSel':'invSel').value = o?id:'';
   if (o){
-    if (t==='mod'){ $('modW').value=o.w; if(o.eff) $('modEff').value=o.eff; const c=cfOf(o); if(c) $('cfp').value=c.t; }
+    // 모듈을 골라도 탄소 등급(산정 기준)은 바꾸지 않음: 예상치는 4등급 기준, 모듈 등급 효과는 수익성 탭 등급별 비교표에서 봄
+    if (t==='mod'){ $('modW').value=o.w; if(o.eff) $('modEff').value=o.eff; }
     else { $('invKw').value=o.kw; $('invEff').value = o.euro || o.eff || 98; }
   }
   render();
@@ -2185,6 +2187,7 @@ async function pvOpen(f){
   }catch{ body.innerHTML = '<p class="note">미리보기를 불러오지 못했습니다. 아래 버튼으로 원본을 여세요.</p>'; }
 }
 $('pvX').addEventListener('click', ()=>$('pvDlg').close());
+document.addEventListener('click', e=>{ if(e.target.closest('#basis4')){ $('cfp').value='4'; $('cfp').dispatchEvent(new Event('change',{bubbles:true})); render(); } });
 // 저장 위치: 앱 안 폴더 + 구글 드라이브 폴더
 let pvCur=null;
 const TABNAME = id => document.querySelector(`[role=tab][data-t="${id}"]`)?.textContent.trim() || '';
