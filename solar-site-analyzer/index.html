@@ -211,6 +211,21 @@ th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);verti
 th{font-weight:600;color:var(--mute);font-size:13px}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
+#dsBoq td:last-child{white-space:nowrap}
+.qtgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 14px}
+.qtform summary{font-weight:700;cursor:pointer}
+.qtdoc{background:#fff;color:#111;border:1px solid var(--rule);border-radius:8px;padding:32px 36px;max-width:820px;font-size:14px}
+.qtdoc h1{font-size:30px;letter-spacing:.6em;text-align:center;margin:0 0 22px;color:#111}
+.qtdoc table{width:100%;border-collapse:collapse;margin:8px 0}
+.qtdoc th,.qtdoc td{border:1px solid #999;padding:6px 8px;color:#111;background:#fff}
+.qtdoc th{background:#f1f3f5;font-weight:700}
+.qtdoc .n{text-align:right;white-space:nowrap}
+.qtdoc .qthd{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.qtdoc .big{font-size:18px;font-weight:700}
+.qtdoc .qg td{background:#f8f9fa;font-weight:700}
+.qtdoc ul{margin:6px 0;padding-left:20px}
+@media print{ body.pq *{visibility:hidden!important} body.pq #qtDoc, body.pq #qtDoc *{visibility:visible!important}
+  body.pq #qtDoc{position:absolute;left:0;top:0;border:0;max-width:none;width:100%;padding:0} }
 .bar{height:10px;background:var(--teal);border-radius:3px}
 .bars{display:grid;gap:6px;margin:8px 0 18px}
 .bars div.r{display:grid;grid-template-columns:120px minmax(0,1fr) 90px;gap:10px;align-items:center;font-size:14px}
@@ -460,13 +475,14 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
   <div class="tabs" role="tablist">
     <button role="tab" aria-selected="true" data-t="proj">프로젝트 관리</button>
     <button role="tab" aria-selected="false" data-t="report">종합 보고서</button>
-    <button role="tab" aria-selected="false" data-t="cost">공사비</button>
-    <button role="tab" aria-selected="false" data-t="fin">수익성</button>
+    <button role="tab" aria-selected="false" data-t="cost">예상 공사비</button>
+    <button role="tab" aria-selected="false" data-t="fin">예상 수익성</button>
     <button role="tab" aria-selected="false" data-t="contract">계약 관리</button>
     <button role="tab" aria-selected="false" data-t="bid">장기계약 입찰</button>
     <button role="tab" aria-selected="false" data-t="permit">인허가</button>
     <button role="tab" aria-selected="false" data-t="design">설계</button>
     <button role="tab" aria-selected="false" data-t="equip">기자재</button>
+    <button role="tab" aria-selected="false" data-t="quote">견적서</button>
     <button role="tab" aria-selected="false" data-t="sched">공정표</button>
     <button role="tab" aria-selected="false" data-t="safe">안전관리</button>
     <button role="tab" aria-selected="false" data-t="prog">공정 관리</button>
@@ -501,7 +517,7 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
   <input type="file" id="docFile" accept="application/pdf,image/*,.txt,.csv" multiple hidden>
   <section role="tabpanel" id="p-design">
     <div id="dsHead"></div>
-    <ol class="dsflow" aria-label="설계 순서"><li><a href="#dsStep1">현장 위치</a></li><li><a href="#dsStep2">예상 설계 배치도</a></li><li><a href="#dsStep3">전기 설계</a></li><li><a href="#dsStep4">설계 도서</a></li></ol>
+    <ol class="dsflow" aria-label="설계 순서"><li><a href="#dsStep1">현장 위치</a></li><li><a href="#dsStep2">예상 설계 배치도</a></li><li><a href="#dsStep3">전기 설계</a></li><li><a href="#dsStep4">설계 예상 내역서</a></li><li><a href="#dsStep5">설계 도서</a></li></ol>
     <div class="dstep" id="dsStep1">
       <h3><b>1</b>현장 위치</h3>
       <div id="dsSite"></div>
@@ -570,7 +586,12 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
       <div id="dsCable"></div>
     </div>
     <div class="dstep" id="dsStep4">
-      <h3><b>4</b>설계 도서</h3>
+      <h3><b>4</b>설계 예상 내역서</h3>
+      <div id="dsBoq"></div>
+      <div class="prjbar" style="margin:10px 0 0"><button type="button" class="ghost" id="boqCsv">내역서 CSV(엑셀) 받기</button></div>
+    </div>
+    <div class="dstep" id="dsStep5">
+      <h3><b>5</b>설계 도서</h3>
       <div id="dsDocs"></div>
     </div>
   </section>
@@ -580,6 +601,33 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
     <p class="note">제조사나 모델명, 원하는 용량을 쓰면 AI가 데이터시트를 찾아 목록에 추가합니다. 예: LS일렉트릭 50kW 인버터, 한화큐셀 Q.TRON 지붕용</p>
     <div class="eqsearch"><input id="eqQ" type="text" placeholder="제품명·제조사·용량"><button id="eqBtn" type="button">찾기</button></div>
     <div class="status" id="eqStatus"></div>
+  </section>
+  <section role="tabpanel" id="p-quote">
+    <p class="note" style="margin-top:0">설계 탭 4단계 <b>설계 예상 내역서</b>의 원가로 견적서를 만듭니다. 내역서 단가·이윤율을 고치면 여기 금액도 바뀝니다.</p>
+    <details class="qtform" open><summary>견적 정보 입력</summary>
+      <div class="qtgrid">
+        <div><label for="qtTo">수신 (고객)</label><input id="qtTo" type="text" placeholder="예: ○○ 대표님"></div>
+        <div><label for="qtName">공사명</label><input id="qtName" type="text" placeholder="자동: 주소 + 용량"></div>
+        <div><label for="qtNo">견적 번호</label><input id="qtNo" type="text" placeholder="자동"></div>
+        <div><label for="qtDate">견적일</label><input id="qtDate" type="date"></div>
+        <div><label for="qtValid">유효 기간 (일)</label><input id="qtValid" type="number" min="1" step="1" value="30"></div>
+        <div><label for="qtPeriod">공사 기간</label><input id="qtPeriod" type="text" placeholder="예: 착공 후 약 3개월"></div>
+        <div style="grid-column:1/-1"><label for="qtPay">대금 지급 조건</label><input id="qtPay" type="text" value="계약금 30% · 중도금 60% (기자재 반입 시) · 잔금 10% (준공·사용전검사 후)"></div>
+        <div><label for="qtDetail">세부 품목 표시</label><select id="qtDetail"><option value="1">품목별로 보이기</option><option value="0">공종 합계만</option></select></div>
+        <div><label for="qtCont">예비비 표시</label><select id="qtCont"><option value="1">따로 보이기</option><option value="0">이윤에 합쳐 보이기</option></select></div>
+      </div>
+      <h4 style="margin:14px 0 6px">우리 회사 정보 (모든 견적서에 공통으로 저장)</h4>
+      <div class="qtgrid">
+        <div><label for="coName">상호</label><input id="coName" type="text"></div>
+        <div><label for="coCeo">대표자</label><input id="coCeo" type="text"></div>
+        <div><label for="coBiz">사업자등록번호</label><input id="coBiz" type="text" placeholder="000-00-00000"></div>
+        <div><label for="coTel">연락처</label><input id="coTel" type="text"></div>
+        <div style="grid-column:1/-1"><label for="coAddr">주소</label><input id="coAddr" type="text"></div>
+        <div style="grid-column:1/-1"><label for="coLic">보유 면허·등록 (있는 것만)</label><input id="coLic" type="text" placeholder="예: 전기공사업 등록 제○○호 (없으면 비워 두세요)"></div>
+      </div>
+    </details>
+    <div class="prjbar" style="margin:12px 0"><button type="button" id="qtPrint">인쇄 / PDF로 저장</button><button type="button" class="ghost" id="qtHtml">견적서 파일(HTML) 받기</button><button type="button" class="ghost" id="qtCsv">견적 내역 CSV 받기</button></div>
+    <div id="qtDoc" class="qtdoc"></div>
   </section>
   <section role="tabpanel" id="p-sched"></section>
   <section role="tabpanel" id="p-safe">
@@ -2167,6 +2215,112 @@ function strHTML(I){
 // 케이블 스케줄
 const CB = [[4,37],[6,48],[10,66],[16,88],[25,117],[35,144],[50,175],[70,222],[95,269],[120,312],[150,358],[185,408],[240,481],[300,553]];
 const pickCb = (I_, L, V, dc) => { for(const [a,amp] of CB){ const e=(dc?35.6:30.8)*L*I_/(1000*a); if(amp>=I_*1.25 && e/V*100<=(dc?2:3)) return {a, vd:e/V*100}; } const a=300, e=(dc?35.6:30.8)*L*I_/(1000*a); return {a, vd:e/V*100, over:true}; };
+let dsCab={}, dsBoqRows=[];
+// 4. 설계 예상 내역서: 설계 결과(모듈·인버터·구조물·케이블·인입)를 품목별로 풀고, 단가를 고쳐 원가를 작성
+const BOQ_CAB = sp => /PV/.test(sp) ? 1800 : /CNCV/.test(sp) ? 45000 : /STP/.test(sp) ? 1200 : /GV/.test(sp) ? 3500
+  : (()=>{ const a=+(sp.match(/([\d.]+)㎟/)||[])[1]||6; return Math.round(2500+a*650); })();
+function boqItems(I){
+  const C=costs(I), E=I.eq, G=dsGeo, cap=I.cap, st=dsGet(), A=k=>(C.items.find(x=>x.k===k)||{amt:0}).amt;
+  const sk=st.str||(I.roof?'al':'hdg'), kgkw=+$('dsKg').value||DS_STR[sk].kg, wt=Math.round(E.dcKw*kgkw);
+  const area=Math.round(I.area>0?I.area:cap*I.perKw), clean=t=>{ t=(t||'').replace(/\s*\(.*$/,''); return /가정|직접 입력/.test(t)?'':t; };
+  const mod=clean($('modSel').selectedOptions?.[0]?.textContent), inv=clean($('invSel').selectedOptions?.[0]?.textContent);
+  const central=E.invKw>=250, nStr=Math.max(1,Math.ceil(E.nMod/Math.max(I.D.series,1))), run=G?Math.abs(G.inv.x-G.kep.x)+Math.abs(G.inv.y-G.kep.y)+10:30;
+  const L=[]; const add=(g,k,n,sp,q,u,up,cls)=>L.push({g,k,n,sp,q:Math.max(0,Math.round(q)),u,up0:Math.round(up),cls});
+  add('기자재','mod','태양광 모듈',`${mod?mod+' · ':''}${won(E.modW)}W`,E.nMod,'장',A('module')/Math.max(E.nMod,1),'재료비');
+  add('기자재','inv','인버터',`${inv?inv+' · ':''}${won(E.invKw)}kW`,E.nInv,'대',A('inverter')/Math.max(E.nInv,1),'재료비');
+  const sAmt=A(I.roof?'structRoof':'struct');
+  add('기자재','str','구조물',`${DS_STR[sk].n} · ${kgkw}kg/kW${G?` · ${G.nR}열`:''}`,wt,'kg',sAmt*0.65/Math.max(wt,1),'재료비');
+  add('기자재','strI','구조물 설치','기초·조립·볼트 체결',E.dcKw,'kW',sAmt*0.35/Math.max(E.dcKw,1),'노무비');
+  // 전기: 케이블은 전기 설계의 물량을 그대로, 나머지 기기, 남는 금액은 전기 설치 인건비
+  const eAmt=A('elec'), eStart=L.length;
+  Object.entries(dsCab).forEach(([sp,m],i)=>add('전기공사','cab'+i,'케이블',sp,m*1.1,'m',BOQ_CAB(sp),'재료비'));
+  if(central) add('전기공사','jb','접속반','16회로',Math.ceil(nStr/16),'면',1800000,'재료비');
+  add('전기공사','pnl',cap<100?'배전반':'수배전반·변압기',cap<100?'저압 배전반 (차단기·계량)':`22.9kV 수전, ${won(Math.round(E.acKw))}kW`,1,'면',cap<100?3500000:Math.max(25000000,E.acKw*45000),'재료비');
+  add('전기공사','rtu','모니터링 RTU·통신','발전량 수집·원격 감시',1,'식',2500000,'재료비');
+  const eUsed=L.slice(eStart).reduce((a,r)=>a+r.q*r.up0,0);
+  add('전기공사','eLab','전기 설치 공사','배선·결선·접지·시험 (인건비)',E.dcKw,'kW',Math.max(eAmt-eUsed,E.dcKw*30000)/Math.max(E.dcKw,1),'노무비');
+  if(!I.roof) add('토목','civ','토목 공사','정지·배수·펜스',area,'㎡',A('civil')/Math.max(area,1),'노무비');
+  add('계통연계','grid','한전 인입·연계',`${cap<100?'저압':'특고압'} · 인입점까지 약 ${Math.round(run)}m`,1,'식',A('grid'),'경비');
+  add('설계·인허가','des','설계·구조 검토·인허가·감리','외부 기술사·설계업체·행정사 위탁',1,'식',A('design'),'경비');
+  const ov=st.boqUp||{}; L.forEach(r=>{ r.up=ov[r.k]>=0&&ov[r.k]!==''&&ov[r.k]!=null?+ov[r.k]:r.up0; r.amt=r.q*r.up; r.edit=ov[r.k]!=null; });
+  return {L, C};
+}
+function boqHTML(I){
+  const {L,C}=boqItems(I), st=dsGet(), f=v=>won(Math.round(v));
+  const gm=st.boqGm??5, pf=st.boqPf??8, ct=st.boqCt??5;
+  const by=c=>L.filter(r=>r.cls===c).reduce((a,r)=>a+r.amt,0), mat=by('재료비'), lab=by('노무비'), exp=by('경비');
+  const direct=mat+lab+exp, gmA=direct*gm/100, pfA=(direct+gmA)*pf/100, ctA=(direct+gmA+pfA)*ct/100, tot=direct+gmA+pfA+ctA, vat=tot*0.1;
+  dsBoqRows=L; dsBoqSum={mat,lab,exp,direct,gm,gmA,pf,pfA,ct,ctA,tot,vat};
+  let g0='';
+  const body=L.map(r=>{ const gh=r.g!==g0?`<tr><td colspan="7" style="background:var(--panel);font-weight:700">${esc(r.g)}</td></tr>`:''; g0=r.g;
+    return gh+`<tr><td>${esc(r.n)}</td><td>${esc(r.sp)}</td><td class="n">${won(r.q)}</td><td>${r.u}</td>
+      <td class="n"><input class="boqUp" data-k="${r.k}" type="number" min="0" step="1" value="${Math.round(r.up)}" aria-label="${esc(r.n)} 단가" style="width:9em;text-align:right${r.edit?';border-color:var(--teal);font-weight:700':''}"></td>
+      <td class="n">${f(r.amt)}</td><td>${r.cls}</td></tr>`; }).join('');
+  const pin=(id,v,l)=>`<input id="${id}" type="number" min="0" max="50" step="0.5" value="${v}" aria-label="${l}" style="width:5em;text-align:right">%`;
+  return `<div class="scroll"><table class="stack"><thead><tr><th>품목</th><th>규격·근거</th><th class="n">수량</th><th>단위</th><th class="n">단가 (원)</th><th class="n">금액 (원)</th><th>구분</th></tr></thead><tbody>${body}</tbody></table></div>
+    <h4 style="margin:16px 0 6px">원가 계산</h4>
+    <table class="stack"><tbody>
+     <tr><td>재료비</td><td class="n">${f(mat)}</td></tr><tr><td>노무비</td><td class="n">${f(lab)}</td></tr><tr><td>경비 (연계·설계·인허가)</td><td class="n">${f(exp)}</td></tr>
+     <tr class="tot"><td>직접 공사원가</td><td class="n">${f(direct)}</td></tr>
+     <tr><td>일반관리비 ${pin('boqGm',gm,'일반관리비율')} (직접원가 기준)</td><td class="n">${f(gmA)}</td></tr>
+     <tr><td>이윤 ${pin('boqPf',pf,'이윤율')} (직접원가+일반관리비 기준)</td><td class="n">${f(pfA)}</td></tr>
+     <tr><td>예비비 ${pin('boqCt',ct,'예비비율')}</td><td class="n">${f(ctA)}</td></tr>
+     <tr class="tot"><td>공사 금액 (VAT 별도) · kW당 ${f(tot/Math.max(I.eq.dcKw,1))}원</td><td class="n">${f(tot)}</td></tr>
+     <tr><td>부가가치세 10%</td><td class="n">${f(vat)}</td></tr>
+     <tr class="tot"><td>총액 (VAT 포함)</td><td class="n">${f(tot+vat)}</td></tr>
+     <tr><td style="color:var(--mute)">참고: 예상 공사비 탭 금액</td><td class="n" style="color:var(--mute)">${f(C.total)} (${tot>=C.total?'+':''}${((tot-C.total)/C.total*100).toFixed(1)}%)</td></tr>
+    </tbody></table>
+    <p class="note">수량은 배치도·전기 설계에서 자동으로 나옵니다(케이블은 여유 10% 포함). 처음 단가는 예상 공사비 탭 kW당 단가를 나눈 예시값이라, 견적을 받으면 단가 칸을 고치세요. 고친 단가는 굵게 표시되고 이 프로젝트에 저장됩니다. <button type="button" class="ghost" id="boqReset" style="min-height:32px;padding:2px 10px">단가 처음 값으로</button></p>`;
+}
+let dsBoqSum={};
+// 견적서: 설계 예상 내역서 원가 → 고객용 견적서
+const CO_KEY='solar-company';
+const coGet=()=>{ try{ return JSON.parse(localStorage.getItem(CO_KEY)||'{}'); }catch{ return {}; } };
+function hanNum(n){ n=Math.round(n); if(!n) return '영'; const d='영일이삼사오육칠팔구'.split(''), u=['','십','백','천'], b=['','만','억','조']; let out='', g=0;
+  while(n>0){ const c=n%10000; if(c){ let t=''; String(c).padStart(4,'0').split('').forEach((ch,i)=>{ const v=+ch; if(v) t+=(v===1&&i<3?'':d[v])+u[3-i]; }); out=t+b[g]+out; } n=Math.floor(n/10000); g++; }
+  return out; }
+function qtVals(){ const st=dsGet(), q=st.qt||{}; return q; }
+function qtRender(){
+  const el=$('qtDoc'); if(!el) return; const S=dsBoqSum, L=dsBoqRows, I=lastDI;
+  if(!I||!L.length){ el.innerHTML='<p>설계 탭을 한 번 열어 설계 예상 내역서를 만든 뒤 견적서가 나옵니다.</p>'; return; }
+  const q=qtVals(), co=coGet(), f=v=>won(Math.round(v)), addr=$('addr').value.trim();
+  const kw=Math.round(I.eq.dcKw*10)/10, today=new Date().toISOString().slice(0,10), date=q.date||today;
+  const name=q.name||`${addr?addr.replace(/^(\S+\s+\S+).*$/,'$1')+' ':''}태양광 발전소 ${won(kw)}kWp 설치 공사`;
+  const no=q.no||`Q-${date.replace(/-/g,'')}-${String(Math.round(kw)).padStart(4,'0')}`;
+  const vd=new Date(date); vd.setDate(vd.getDate()+(+q.valid||30)); const until=vd.toISOString().slice(0,10);
+  const detail=(q.detail??'1')==='1', showCt=(q.cont??'1')==='1';
+  const groups=[...new Set(L.map(r=>r.g))];
+  let body='';
+  groups.forEach(g=>{ const rs=L.filter(r=>r.g===g), sub=rs.reduce((a,r)=>a+r.amt,0);
+    if(detail){ body+=`<tr class="qg"><td colspan="5">${esc(g)}</td><td class="n">${f(sub)}</td></tr>`;
+      body+=rs.map(r=>`<tr><td>${esc(r.n)}</td><td>${esc(r.sp)}</td><td class="n">${won(r.q)}</td><td>${r.u}</td><td class="n">${f(r.up)}</td><td class="n">${f(r.amt)}</td></tr>`).join(''); }
+    else body+=`<tr><td>${esc(g)}</td><td>${[...new Set(rs.map(r=>r.n))].map(esc).join(', ')}</td><td class="n">1</td><td>식</td><td class="n">${f(sub)}</td><td class="n">${f(sub)}</td></tr>`; });
+  const pf = showCt ? S.pfA : S.pfA+S.ctA;
+  const ex=[['일반관리비',S.gmA],[showCt?'이윤':'이윤·예비비',pf]].concat(showCt&&S.ctA?[['예비비',S.ctA]]:[]);
+  body+=ex.map(([k,v])=>`<tr><td colspan="5">${k}</td><td class="n">${f(v)}</td></tr>`).join('');
+  const sup=S.tot, vat=S.vat, all=sup+vat;
+  el.innerHTML=`<h1>견 적 서</h1>
+   <div class="qthd"><div><p class="big" style="margin:0 0 8px">${esc(q.to||'○○○')} 귀하</p>
+     <table><tbody><tr><th style="width:6em">견적 번호</th><td>${esc(no)}</td></tr><tr><th>견적일</th><td>${esc(date)}</td></tr><tr><th>유효 기간</th><td>${esc(until)}까지</td></tr><tr><th>공사명</th><td>${esc(name)}</td></tr><tr><th>공사 위치</th><td>${esc(addr||'-')}</td></tr><tr><th>설비 용량</th><td>DC ${won(kw)}kWp (모듈 ${won(I.eq.nMod)}장, 인버터 ${won(I.eq.nInv)}대)</td></tr></tbody></table></div>
+    <div><table><tbody><tr><th style="width:7em">상호</th><td>${esc(co.name||'')}</td></tr><tr><th>대표자</th><td>${esc(co.ceo||'')} <span style="float:right;color:#888">(인)</span></td></tr><tr><th>사업자번호</th><td>${esc(co.biz||'')}</td></tr><tr><th>주소</th><td>${esc(co.addr||'')}</td></tr><tr><th>연락처</th><td>${esc(co.tel||'')}</td></tr>${co.lic?`<tr><th>면허·등록</th><td>${esc(co.lic)}</td></tr>`:''}</tbody></table></div></div>
+   <p style="margin:14px 0 4px">아래와 같이 견적합니다.</p>
+   <table><tbody><tr><th style="width:9em">합계 금액<br><span style="font-weight:400;font-size:12px">(부가세 포함)</span></th><td class="big">일금 ${hanNum(all)}원정 (₩${f(all)})</td></tr></tbody></table>
+   <table><thead><tr><th>품목</th><th>규격</th><th>수량</th><th>단위</th><th>단가 (원)</th><th>금액 (원)</th></tr></thead><tbody>${body}
+     <tr class="qg"><td colspan="5">공급가액</td><td class="n">${f(sup)}</td></tr><tr><td colspan="5">부가가치세 (10%)</td><td class="n">${f(vat)}</td></tr><tr class="qg"><td colspan="5">합계</td><td class="n">${f(all)}</td></tr></tbody></table>
+   <table><tbody>
+     <tr><th style="width:9em">대금 지급</th><td>${esc(q.pay||'계약금 30% · 중도금 60% (기자재 반입 시) · 잔금 10% (준공·사용전검사 후)')}</td></tr>
+     ${q.period?`<tr><th>공사 기간</th><td>${esc(q.period)}</td></tr>`:''}
+     <tr><th>포함</th><td>위 내역의 기자재 공급·설치, 전기 공사, ${I.roof?'':'토목 공사, '}한전 연계 공사, 설계·구조 검토·인허가 서류(외부 전문업체 위탁)</td></tr>
+     <tr><th>불포함</th><td>토지 매입·임대료, 한전 계통 보강 등 추가 부담금, 인허가 관청 수수료·채권, 측량·지반 조사, 보험료(별도 협의)</td></tr>
+     <tr><th>유의 사항</th><td><ul><li>예상 설계 기준 견적이며, 현장 실측·구조 검토·한전 협의 결과에 따라 금액이 달라질 수 있습니다.</li><li>기자재 가격·환율이 크게 바뀌면 협의하여 조정할 수 있습니다.</li><li>발전량·수익은 날씨와 운영 조건에 따라 달라지며 이 견적서는 이를 약속하지 않습니다.</li></ul></td></tr>
+   </tbody></table>`;
+}
+function qtHtmlDoc(){ const css=[...document.styleSheets].length?'':''; return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>견적서</title><style>body{font-family:'Noto Sans KR',sans-serif;margin:24px}${[...document.querySelectorAll('style')].map(x=>x.textContent).join('').match(/\.qtdoc[^{]*\{[^}]*\}/g)?.join('\n')||''}</style></head><body><div class="qtdoc" style="border:0">${$('qtDoc').innerHTML}</div></body></html>`; }
+function qtLoad(){ const q=qtVals(), co=coGet();
+  const set=(id,v)=>{ if(document.activeElement!==$(id)) $(id).value=v??''; };
+  set('qtTo',q.to); set('qtName',q.name); set('qtNo',q.no); set('qtDate',q.date||new Date().toISOString().slice(0,10)); set('qtValid',q.valid||30); set('qtPeriod',q.period);
+  if(q.pay) set('qtPay',q.pay); set('qtDetail',q.detail??'1'); set('qtCont',q.cont??'1');
+  for(const k of ['name','ceo','biz','tel','addr','lic']) set('co'+k[0].toUpperCase()+k.slice(1),co[k]); }
 function cableHTML(I){
   const G=dsGeo; if(!G||!G.rows.length) return '<p class="note">배치가 없어 계산할 수 없습니다.</p>';
   const {D,E,rows,inv,kep}=G, lv=I.cap<100;
@@ -2200,7 +2354,7 @@ function cableHTML(I){
     ['통신 (RS485)','인버터 → 수집 장치(RTU)',1,central?E.nInv*3+5:acMax,0,'STP 2P 차폐',0,central?E.nInv*3+5:acSum*1.05],
     ['접지','구조물 열 연결 → 접지극',1,rows.reduce((a,r)=>a+r.len,0)+run,0,'GV 16㎟ 이상 (설계 확정)',0,rows.reduce((a,r)=>a+r.len,0)+run],
   ];
-  const sum={}; list.forEach(r=>{ sum[r[5]]=(sum[r[5]]||0)+r[7]; });
+  const sum={}; list.forEach(r=>{ sum[r[5]]=(sum[r[5]]||0)+r[7]; }); dsCab=sum;
   return `<table class="stack" style="margin-top:6px"><thead><tr><th>구간</th><th>경로</th><th class="n">회로 수</th><th class="n">거리(평균)</th><th class="n">전류</th><th>케이블 (예상)</th><th class="n">전압강하</th><th class="n">총 길이</th></tr></thead><tbody>
    ${list.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="n">${won(r[2])}</td><td class="n">${r[3].toFixed(0)} m</td><td class="n">${r[4]?r[4].toFixed(1)+' A':'-'}</td><td>${esc(r[5])}</td><td class="n">${r[6]?r[6].toFixed(2)+'%':'-'}</td><td class="n">${won(Math.round(r[7]))} m</td></tr>`).join('')}
    </tbody></table>
@@ -2239,9 +2393,9 @@ function renderDesign(I){
   dsSpecSync(I);
   const sk=dsGet().str||(I.roof?'al':'hdg'); document.querySelectorAll('#dsStr button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.s===sk)));
   if(!$('dsKg').value) $('dsKg').placeholder=DS_STR[sk].kg; if(!$('dsWonKg').value) $('dsWonKg').placeholder=DS_STR[sk].won;
-  for (const [id,h] of [['dsSite',site],['dsPlan',plan],['dsElec',elec],['dsStrOut',strHTML(I)],['dsCable',cableHTML(I)]]){ const el=$(id); if(el.dataset.h!==h){ el.innerHTML=h; el.dataset.h=h; } }
+  for (const [id,h] of [['dsSite',site],['dsPlan',plan],['dsElec',elec],['dsStrOut',strHTML(I)],['dsCable',cableHTML(I)],['dsBoq',boqHTML(I)]]){ const el=$(id); if(el.dataset.h!==h){ el.innerHTML=h; el.dataset.h=h; } }
 
-  lastDI=I; renderDesignDocs();
+  lastDI=I; renderDesignDocs(); try{ qtRender(); }catch(e){ console.warn('qt',e); }
 }
 // 전기 설계 스펙 라인: 왼쪽 부지 정보의 모듈·인버터 칸과 같은 값을 보여주고, 여기서 바꾸면 그쪽도 바뀜
 function dsSpecSync(I){
@@ -2517,6 +2671,31 @@ $('cdEum').addEventListener('click',async()=>{
 $('cdFile').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; try{ dwMode='cad'; dsSet('dwMode','cad'); dwModeUI(); dsSet('cdAi',null); const blob=await cdTake(f); cdFrom=''; cdAnalyze(blob); }catch(err){ $('cdSideSt').textContent='지적도를 열지 못했습니다. 이미지(PNG·JPG)로 저장해서 올려 보세요.'; console.warn(err); $('dwMsg').textContent='지적도를 열지 못했습니다. 이미지(PNG·JPG)로 저장해서 올려 보세요.'; } });
 $('cdArea').addEventListener('change',()=>{ dsSet('cdArea',$('cdArea').value); if(dwLast) dwRun(); });
 $('dwRun').addEventListener('click',dwRun);
+// 견적서 입력 저장
+const QT_IDS={qtTo:'to',qtName:'name',qtNo:'no',qtDate:'date',qtValid:'valid',qtPeriod:'period',qtPay:'pay',qtDetail:'detail',qtCont:'cont'};
+for(const [id,k] of Object.entries(QT_IDS)) $(id).addEventListener('input',()=>{ const q={...qtVals()}; q[k]=$(id).value; dsSet('qt',q); qtRender(); });
+for(const k of ['name','ceo','biz','tel','addr','lic']){ const id='co'+k[0].toUpperCase()+k.slice(1); $(id).addEventListener('input',()=>{ const c=coGet(); c[k]=$(id).value; try{ localStorage.setItem(CO_KEY,JSON.stringify(c)); }catch{} qtRender(); }); }
+$('qtPrint').addEventListener('click',()=>{ qtRender(); document.body.classList.add('pq'); setTimeout(()=>{ try{ window.print(); }catch{} setTimeout(()=>document.body.classList.remove('pq'),500); },50); });
+$('qtHtml').addEventListener('click',async()=>{ qtRender(); const nm=($('qtNo').value||'견적서').replace(/[\\/:*?"<>|]/g,' ');
+  try{ await downloads.save({filename:`견적서_${nm}.html`, data:qtHtmlDoc()}); }catch(e){ console.warn(e); } });
+$('qtCsv').addEventListener('click',()=>$('boqCsv').click());
+document.querySelector('[role=tab][data-t="quote"]').addEventListener('click',()=>{ qtLoad(); qtRender(); });
+$('boqCsv').addEventListener('click',async()=>{
+  if(!dsBoqRows.length) return; const q=v=>`"${String(v).replace(/"/g,'""')}"`, S=dsBoqSum, R=Math.round;
+  const lines=[['공종','품목','규격·근거','수량','단위','단가(원)','금액(원)','구분'],...dsBoqRows.map(r=>[r.g,r.n,r.sp,r.q,r.u,R(r.up),R(r.amt),r.cls]),[],
+    ['','재료비','','','','',R(S.mat)],['','노무비','','','','',R(S.lab)],['','경비','','','','',R(S.exp)],['','직접 공사원가','','','','',R(S.direct)],
+    ['','일반관리비 '+S.gm+'%','','','','',R(S.gmA)],['','이윤 '+S.pf+'%','','','','',R(S.pfA)],['','예비비 '+S.ct+'%','','','','',R(S.ctA)],
+    ['','공사 금액(VAT 별도)','','','','',R(S.tot)],['','부가가치세 10%','','','','',R(S.vat)],['','총액(VAT 포함)','','','','',R(S.tot+S.vat)]];
+  const name=($('addr').value.trim()||'현장').replace(/[\\/:*?"<>|]/g,' ').slice(0,40);
+  try{ await downloads.save({filename:`설계예상내역서_${name}.csv`, data:'\ufeff'+lines.map(l=>l.map(q).join(',')).join('\n')}); }catch(e){ console.warn(e); }
+});
+// 내역서 단가·비율 고치기 (칸을 벗어나거나 Enter 때 저장하고 다시 계산)
+$('dsBoq').addEventListener('change',e=>{ const t=e.target;
+  if(t.classList.contains('boqUp')){ const o={...(dsGet().boqUp||{})}; if(t.value==='') delete o[t.dataset.k]; else o[t.dataset.k]=+t.value; dsSet('boqUp',o); }
+  else if(['boqGm','boqPf','boqCt'].includes(t.id)) dsSet(t.id, t.value===''?null:+t.value);
+  else return;
+  if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } });
+$('dsBoq').addEventListener('click',e=>{ if(e.target.id!=='boqReset') return; dsSet('boqUp',null); if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } });
 $('dwUp').addEventListener('click',()=>$('dwFile').click());
 $('dwFile').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
   let blob=f; try{ blob=await shrink(f); }catch{}
