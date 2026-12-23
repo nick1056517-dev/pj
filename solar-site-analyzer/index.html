@@ -6,9 +6,9 @@
 <title>태양광사업 종합관리 시스템</title>
 <meta name="claude:search" content="태양광 발전소 주소를 넣으면 AI가 웹에서 지목·면적·이격거리 조례·발전시간을 찾아 채우고 지도·토지정보 사이트로 바로 이동하며, 지도 캡처나 부지 사진과 기본 정보를 넣으면 예상 공사비, 20년 수익성(IRR·NPV·회수기간), 인허가 체크리스트, 공정표를 자동으로 만들어 주는 분석 도구입니다. 사진은 AI가 지형·경사·그늘을 읽어 입력값을 채우고, 단가와 가정은 직접 고칠 수 있습니다. 흰 바탕에 짙은 청록 강조색의 업무용 대시보드 형태입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text&family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e8eef0);--mute:light-dark(#5b6168,#9aa7ad);--rule:light-dark(#dde1e4,#25343a);--teal:light-dark(#0b5d63,#4fb3ba);--tealbg:light-dark(#e7f1f2,#123034);--panel:light-dark(#f6f8f9,#111c1f);--warn:light-dark(#9a5b00,#e0a650);--bad:light-dark(#a3271f,#ef7d74);--good:light-dark(#1d6b3a,#6cc58c)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1622);--ink:light-dark(#0f1c2b,#e9eef4);--mute:light-dark(#4d5c6c,#9fb0c1);--rule:light-dark(#dbe3ea,#22364a);--teal:light-dark(#12345a,#7fb0e0);--tealbg:light-dark(#e3f0fb,#10263a);--panel:light-dark(#f3f7fb,#112032);--sun:#ffb81c;--warn:light-dark(#9a5b00,#e0a650);--bad:light-dark(#a3271f,#ef7d74);--good:light-dark(#1d6b3a,#6cc58c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -18,12 +18,12 @@
 .seg button[data-seg=roof]{border-radius:0 6px 6px 0;border-left:0}
 .seg button[data-seg=lease]{grid-column:4;border-radius:6px;border-style:dashed}
 .seg button[data-seg=ground][aria-pressed=true],.seg button[data-seg=roof][aria-pressed=true]{background:var(--teal);color:var(--bg)}
-.seg button[data-seg=lease][aria-pressed=true]{background:light-dark(#e3f1f2,#123438);border-style:solid}
+.seg button[data-seg=lease][aria-pressed=true]{background:light-dark(#e3f0fb,#10263a);border-style:solid}
 .seg button[data-seg=lease][aria-pressed=true]::before{content:'✓ '}
 .seg button:hover{filter:brightness(.96)}
-.bidok,.bidwarn{padding:10px 14px;border-left:4px solid var(--teal);background:light-dark(#eef7f6,#10282b);color:var(--ink);margin:0 0 16px}
+.bidok,.bidwarn{padding:10px 14px;border-left:4px solid var(--teal);background:light-dark(#e3f0fb,#10263a);color:var(--ink);margin:0 0 16px}
 .bidwarn{border-left-color:light-dark(#c0392b,#e0705f);background:light-dark(#fbeeec,#3a1a16)}
-.prjt tr.prjcur td{background:light-dark(#eef7f6,#10282b)}
+.prjt tr.prjcur td{background:light-dark(#e3f0fb,#10263a)}
 .prjt th,.prjt td:not(:nth-child(2)):not(:last-child){white-space:nowrap}
 .btnlink.sm{min-height:30px;padding:3px 10px;font-size:12px;justify-content:center}
 .prjt .prjact{display:flex;flex-direction:column;gap:4px;align-items:stretch}
@@ -36,13 +36,13 @@
 .sfchk.bidchk label{display:flex;gap:10px;align-items:flex-start}
 .sfchk.bidchk label b{display:inline;font-size:15px}
 .sfchk.bidchk .note{display:block;margin:4px 0 0 30px;font-size:13px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
 pre,.scroll{overflow-x:auto}
 h1,h2,h3{margin:0;font-weight:600}
-h1{font:400 clamp(30px,4.4vw,46px)/1.05 "Libre Caslon Text","Noto Sans KR",serif}
+h1{font:900 clamp(28px,4vw,42px)/1.1 "Noto Sans KR",sans-serif;letter-spacing:-.01em}
 h2{font-size:20px;margin-bottom:12px}
 h3{font-size:15px}
-header{padding:28px 20px 18px;max-width:1240px;margin:auto;display:flex;gap:16px;align-items:end;justify-content:space-between;flex-wrap:wrap}
+header{border-top:6px solid var(--sun);padding:24px 20px 18px;max-width:1240px;margin:auto;display:flex;gap:16px;align-items:end;justify-content:space-between;flex-wrap:wrap}
 header p{margin:8px 0 0;color:var(--mute);max-width:640px}
 .hdrprj{display:flex;flex-direction:column;align-items:flex-end;gap:6px;min-width:260px}
 .hdrname{font-weight:700;color:var(--teal)}
@@ -58,7 +58,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
 input,select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
 input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-button{font:inherit;font-weight:600;min-height:44px;padding:10px 16px;border-radius:8px;border:1px solid var(--teal);background:var(--teal);color:#fff;cursor:pointer}
+button{font:inherit;font-weight:600;min-height:44px;padding:10px 16px;border-radius:8px;border:1px solid var(--teal);background:var(--teal);color:light-dark(#fff,#0b1622);cursor:pointer}
 button.ghost{background:transparent;color:var(--teal)}
 .btnlink{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border:1px solid var(--teal);border-radius:8px;color:var(--teal);font-weight:600;text-decoration:none}
 button:disabled{opacity:.5;cursor:default}
@@ -161,7 +161,7 @@ summary{cursor:pointer;font-weight:600;font-size:14px;min-height:32px}
 .note{font-size:13px;color:var(--mute)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);margin-bottom:24px}
 .kpi{padding:14px 12px 14px 0}
-.kpi b{display:block;font:600 clamp(24px,3vw,32px)/1.1 Inter,sans-serif;color:var(--ink)}
+.kpi b{display:block;font:700 clamp(24px,3vw,32px)/1.1 "Noto Sans KR",sans-serif;color:var(--ink)}
 .kpi b.hi{color:var(--teal)}
 .kpi span{font-size:13px;color:var(--mute)}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--rule);margin-bottom:18px;overflow-x:auto}
@@ -260,6 +260,7 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
 <body>
 <header>
   <div>
+    <a href="https://claude.ai/artifact/Gu7CQFcqemazdcXbUEdsFu" style="display:inline-flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;font-weight:900;font-size:15px;margin-bottom:6px"><svg width="24" height="24" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="10" r="6" fill="#ffb81c"/><path d="M3 25l4-9h14l4 9z" fill="#12345a"/><path d="M10 16l-2 9M18 16l2 9M5 20.5h18" stroke="#fff" stroke-width="1.2"/></svg>햇살발전</a>
     <h1>태양광사업 종합관리 시스템</h1>
     <p>부지 분석부터 공사비, 20년 수익성, 계약, 인허가, 설계, 기자재, 공정표와 공정 관리까지 한 화면에서 관리합니다. 주소를 넣으면 AI가 지목·면적·조례·발전시간을 찾아 채우고, 모든 값은 직접 고칠 수 있습니다.</p>
   </div>
