@@ -105,6 +105,9 @@ input.auto,select.auto{border-color:var(--teal);background:var(--tealbg)}
 #pvDlg h3{font-size:17px;margin:0 70px 4px 0;overflow-wrap:anywhere}
 #pvDlg .x{position:absolute;top:10px;right:10px;min-height:36px;padding:4px 12px}
 #pvBody img{max-width:100%;max-height:72vh;display:block;margin:8px auto 0;border:1px solid var(--rule)}
+table.gradet tr.cur td{background:var(--tealbg)}
+table.gradet th{white-space:nowrap;vertical-align:bottom}
+table.gradet td{white-space:nowrap}
 #pvWhere{margin-top:12px;padding:14px 16px;border:1px solid var(--rule);border-radius:10px;background:var(--panel)}
 #pvWhere ol{margin:6px 0 10px;padding-left:20px}
 #pvWhere li{margin:3px 0}
@@ -669,6 +672,23 @@ function inputs(){
 }
 
 const isJeju = I => /제주/.test(I.region||'');
+// 탄소 등급별 수익 비교 (20년 고정가격 계약일 때)
+function gradeTable(I,C,F){
+  if (I.mode!=='contract') return `<p class="note" style="margin:0 0 14px">판매 방식을 '2027 장기계약(20년 고정가격)'으로 바꾸면 탄소 등급(1~4등급)별 수익 비교표가 여기에 나옵니다.</p>`;
+  const cap = BID_CAP[isJeju(I)?'jeju':'land'], auto = $('bidAuto')?.checked;
+  const R = [1,2,3,4].map(t=>{
+    const J = {...I, cft:t, cfp:CF_TIER[t][0], bidP: auto ? Math.floor(cap*(1-(BID_DISC[t]??0))) : I.bidP};
+    const f = finance(J,C), tot = f.rows.reduce((a,r)=>a+r.rev,0), eq = f.rows.at(-1).cum;
+    return {t, bid:Math.min(J.bidP,cap), cfp:J.cfp, fx:fixedMWh(J), y1:f.rows[0].rev, tot, eq, irr:f.eIrr, dscr:f.minDscr, sc:CF_TIER[t][1]};
+  });
+  const base = R[3];
+  const d = v => v>0 ? `+${mil(v)}` : v<0 ? `−${mil(-v)}` : '—';
+  return `<h3>탄소 등급별 발전 수익 비교 <span class="note" style="font-weight:400">(${won(I.cap)}kW, 20년 고정가격)</span></h3>
+   <div class="scroll" style="margin-bottom:6px"><table class="gradet"><thead><tr><th>모듈 등급</th><th class="n">입찰가<br><small>원/MWh</small></th><th class="n">탄소 우대<br><small>원/MWh</small></th><th class="n">20년 고정단가<br><small>원/MWh</small></th><th class="n">1년차 매출<br><small>백만원</small></th><th class="n">20년 매출<br><small>백만원</small></th><th class="n">4등급 대비<br><small>20년, 백만원</small></th><th class="n">20년 누적<br>자기자본CF</th><th class="n">자기자본<br>IRR</th><th class="n">최소<br>DSCR</th><th class="n">입찰<br>탄소점수</th></tr></thead><tbody>
+   ${R.map(r=>`<tr${r.t===I.cft?' class="cur"':''}><td><b>${r.t}등급</b>${r.t===I.cft?' <small class="note">지금 선택</small>':''}</td><td class="n">${won(r.bid)}</td><td class="n">${r.cfp?'+'+won(r.cfp):'—'}</td><td class="n">${won(r.fx)}</td><td class="n">${mil(r.y1)}</td><td class="n">${mil(r.tot)}</td><td class="n"><b>${d(r.tot-base.tot)}</b></td><td class="n">${eok(r.eq)}</td><td class="n">${pct(r.irr)}</td><td class="n">${isFinite(r.dscr)?r.dscr.toFixed(2)+'배':'—'}</td><td class="n">${r.sc}점</td></tr>`).join('')}
+   </tbody></table></div>
+   <p class="note" style="margin:0 0 16px">1등급과 4등급의 20년 매출 차이는 <b>${mil(R[0].tot-base.tot)}백만원</b>(연평균 약 ${mil((R[0].tot-base.tot)/20)}백만원)입니다. 탄소 우대(1등급 +16,000·2등급 +7,000원/MWh)는 2026년 2차 공고 기준이고, 등급별 입찰가는 ${auto?`상한 ${won(cap)}원에서 1등급 0%·2등급 −1%·3등급 −2%·4등급 −3%로 낮춘 <b>가정</b>`:'왼쪽에 넣은 입찰가를 모든 등급에 똑같이 적용'}입니다. 등급별 모듈 가격 차이는 반영하지 않았으니, 1등급 모듈이 비싸면 그만큼 공사비를 늘려 비교하세요.</p>`;
+}
 const fixedMWh = I => Math.min(I.bidP, BID_CAP[isJeju(I)?'jeju':'land']) + I.cfp;   // 20년 고정가격: REC 가중치 없음
 const unitPrice = I => I.mode==='contract' ? fixedMWh(I)/1000 : I.smp + I.rec/1000*I.w;
 const priceText = I => I.mode==='contract' ? `20년 고정가격 ${won(Math.round(fixedMWh(I)))}원/MWh = 입찰 ${won(Math.min(I.bidP,BID_CAP[isJeju(I)?'jeju':'land']))} + 탄소 우대 ${won(I.cfp)} (REC 가중치 없음)` : `SMP ${I.smp}원 + REC ${won(I.rec)}원 × 가중치 ${I.w}`;
@@ -822,6 +842,7 @@ function render(){
    <div class="kpis" style="margin-bottom:14px">
     ${[[pct(F.pIrr),'프로젝트 IRR (세전)'],[pct(F.eIrr),'자기자본 IRR (세후)'],[eok(F.npv),`자기자본 NPV (${(I.disc*100).toFixed(1)}%)`],[isFinite(F.minDscr)?F.minDscr.toFixed(2)+'배':'—','최소 DSCR']].map(([v,l])=>`<div class="kpi"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}
    </div>
+   ${gradeTable(I,C,F)}
    <h3>누적 자기자본 현금흐름 (1~20년차)</h3>
    <div class="cf" aria-label="누적 현금흐름 막대">${F.rows.map(r=>{const h=Math.abs(r.cum)/span*100;return `<i class="${r.cum<0?'neg':''}" style="height:${Math.max(h,1).toFixed(1)}%" title="${r.y}년차 ${eok(r.cum)}"></i>`}).join('')}</div>
    <div class="axis"><span>1년차</span><span>10년차</span><span>20년차</span></div>
