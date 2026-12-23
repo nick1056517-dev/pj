@@ -2200,18 +2200,23 @@ const dsRunLen=(a,b)=> (dsRoute()==='st'? Math.hypot(a.x-b.x,a.y-b.y) : Math.abs
 function planSVG(I){
   const G=dsGeo=dsGeom(I), {D,E,Wm,Hm,sb,room,perRow,nR,placed,rows,inv,kep}=G;
   const pv=$('preview'), photo = pv && !pv.hidden && pv.src ? pv.src : '';
-  const VW=760, pad=46, sc=Math.min((VW-2*pad)/Wm,(400-2*pad)/Hm), VH=Hm*sc+2*pad+10;
-  const X=m=>pad+m*sc, Y=m=>pad+m*sc;
-  G.svg={pad,sc,VW,VH};
+  // 지적도·도면 경계 배치면 캡처한 사진 전체를 그 비율 그대로 크게 깔고 그 위에 모듈을 놓음
+  const B0=G.bnd&&G.bnd.src?G.bnd:null, m0=B0?B0.mpp:1;
+  // 경계 둘레로 사진을 조금 더 보여 줌 (경계 크기의 35%씩, 사진 밖으로는 안 나감)
+  const vb=B0?(()=>{ const b=B0.box, mx=b.bw*.35, my=b.bh*.35, x0=Math.max(0,b.bx0-mx), y0=Math.max(0,b.by0-my), x1=Math.min(B0.mw,b.bx0+b.bw+mx), y1=Math.min(B0.mh,b.by0+b.bh+my); return {x0,y0,w:x1-x0,h:y1-y0}; })():null;
+  const ox=B0?(B0.box.bx0-vb.x0)*m0:0, oy=B0?(B0.box.by0-vb.y0)*m0:0, FW=B0?vb.w*m0:Wm, FH=B0?vb.h*m0:Hm;
+  const VW=760, pad=B0?24:46, sc=Math.min((VW-2*pad)/FW,(B0?1000:400-2*pad)/FH), VH=FH*sc+2*pad+(B0?24:10);
+  const px=pad+ox*sc+(B0?(VW-2*pad-FW*sc)/2:0), py=pad+oy*sc+(B0?14:0), X=m=>px+m*sc, Y=m=>py+m*sc;
+  G.svg={pad,px,py,sc,VW,VH};
   const short = placed<E.nMod ? `<b style="color:var(--bad)">면적이 모자라 ${won(E.nMod-placed)}장을 놓지 못했습니다. 용량을 줄이거나 단수·경사각을 조정해 보세요.</b> ` : '';
   const mark=(p,c,t,k)=>`<g class="mk" data-mk="${k}"><circle cx="${X(p.x)}" cy="${Y(p.y)}" r="12" fill="transparent"/><circle cx="${X(p.x)}" cy="${Y(p.y)}" r="9" fill="${c}" stroke="var(--bg)" stroke-width="2"/><text x="${X(p.x)}" y="${Y(p.y)-14}" font-size="12" font-weight="700" text-anchor="middle" style="fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px">${t}</text></g>`;
   let g='';
   if (dsView==='3d') return iso3D(I,G,short,photo);
   if (photo) g+=`<image href="${esc(photo)}" x="${X(0)}" y="${Y(0)}" width="${Wm*sc}" height="${Hm*sc}" preserveAspectRatio="xMidYMid slice" opacity=".55"/>`;
   if(G.bnd){ const B=G.bnd, m=B.mpp;
-    if(B.src) g+=`<defs><clipPath id="bndClip"><rect x="${X(0)}" y="${Y(0)}" width="${Wm*sc}" height="${Hm*sc}"/></clipPath></defs><image href="${esc(B.src)}" x="${X(-B.box.bx0*m)}" y="${Y(-B.box.by0*m)}" width="${B.mw*m*sc}" height="${B.mh*m*sc}" preserveAspectRatio="none" clip-path="url(#bndClip)"/>`;
+    if(B.src){ const vx=px-ox*sc, vy=py-oy*sc; g+=`<defs><clipPath id="bndClip"><rect x="${vx}" y="${vy}" width="${FW*sc}" height="${FH*sc}"/></clipPath></defs><image href="${esc(B.src)}" x="${X(-B.box.bx0*m)}" y="${Y(-B.box.by0*m)}" width="${B.mw*m*sc}" height="${B.mh*m*sc}" preserveAspectRatio="none" clip-path="url(#bndClip)"/><rect x="${vx}" y="${vy}" width="${FW*sc}" height="${FH*sc}" fill="none" style="stroke:var(--rule)"/>`; }
     g+=`<image opacity="${B.src?.55:1}" href="${G.bnd.maskUrl}" x="${X(0)}" y="${Y(0)}" width="${Wm*sc}" height="${Hm*sc}" preserveAspectRatio="none"/>`;
-    g+=`<text x="${X(0)}" y="${Y(0)-8}" font-size="12" style="fill:var(--mute)">${G.bnd.cad?'지적도 필지 경계':'도면 경계선'} 기준 · 가로 약 ${Wm.toFixed(0)}m × 세로 ${Hm.toFixed(0)}m</text>`; }
+    g+=`<text x="${B.src?pad:X(0)}" y="${B.src?pad+4:Y(0)-8}" font-size="12" style="fill:var(--mute)">${G.bnd.cad?'지적도 필지 경계':'도면 경계선'} 기준 · 가로 약 ${Wm.toFixed(0)}m × 세로 ${Hm.toFixed(0)}m</text>`; }
   else { g+=`<rect x="${X(0)}" y="${Y(0)}" width="${Wm*sc}" height="${Hm*sc}" fill="none" style="stroke:var(--ink)" stroke-width="2" stroke-dasharray="${I.roof?'0':'8 5'}"/>`;
   g+=`<text x="${X(0)}" y="${Y(0)-8}" font-size="12" style="fill:var(--mute)">${I.roof?'지붕 외곽':'부지 경계'} 약 ${Wm.toFixed(0)}m × ${Hm.toFixed(0)}m (가정: 동서로 긴 직사각형)</text>`; }
   for(const r of rows) g+=`<rect x="${X(r.x)}" y="${Y(r.y)}" width="${r.len*sc}" height="${Math.max(2,D.proj*sc)}" style="fill:var(--teal)" opacity=".85"/>`;
@@ -2926,17 +2931,17 @@ for (const id of ['dsKg','dsWonKg']) $(id).addEventListener('input',dsRe);
 $('dsPkReset').addEventListener('click',()=>{ dsSet('inv',null); dsSet('kep',null); dsRe(); });
 // 점 끌어서 옮기기
 let dsDrag=null, dsDragged=false;
-const dsPt=(svg,e)=>{ const r=svg.getBoundingClientRect(), {pad,sc,VW}=dsGeo.svg, f=VW/r.width;
-  return {x:Math.max(0,Math.min(dsGeo.Wm,((e.clientX-r.left)*f-pad)/sc)), y:Math.max(0,Math.min(dsGeo.Hm,((e.clientY-r.top)*f-pad)/sc))}; };
+const dsPt=(svg,e)=>{ const r=svg.getBoundingClientRect(), {px,py,sc,VW}=dsGeo.svg, f=VW/r.width;
+  return {x:Math.max(0,Math.min(dsGeo.Wm,((e.clientX-r.left)*f-px)/sc)), y:Math.max(0,Math.min(dsGeo.Hm,((e.clientY-r.top)*f-py)/sc))}; };
 $('dsPlan').addEventListener('pointerdown',e=>{ const g=e.target.closest('[data-mk]'), svg=e.target.closest('#dsSvg'); if(!g||!svg||!dsGeo?.svg) return;
   e.preventDefault(); dsDrag={k:g.dataset.mk, g, svg, p0:dsPt(svg,e), o:{...dsGeo[g.dataset.mk]}}; dsDragged=false; try{ g.setPointerCapture(e.pointerId); }catch{}
   const rb=document.querySelector(`input[name=dsPk][value="${g.dataset.mk}"]`); if(rb) rb.checked=true; });
-$('dsPlan').addEventListener('pointermove',e=>{ if(!dsDrag) return; const p=dsPt(dsDrag.svg,e), {sc,pad}=dsGeo.svg;
+$('dsPlan').addEventListener('pointermove',e=>{ if(!dsDrag) return; const p=dsPt(dsDrag.svg,e), {sc,px,py}=dsGeo.svg;
   const q={x:Math.max(0,Math.min(dsGeo.Wm,dsDrag.o.x+p.x-dsDrag.p0.x)), y:Math.max(0,Math.min(dsGeo.Hm,dsDrag.o.y+p.y-dsDrag.p0.y))};
   const dx=(q.x-dsDrag.o.x)*sc, dy=(q.y-dsDrag.o.y)*sc; if(Math.abs(dx)+Math.abs(dy)>2) dsDragged=true;
   dsDrag.g.setAttribute('transform',`translate(${dx} ${dy})`); dsDrag.q=q;
-  const a=dsDrag.k==='inv'?q:dsGeo.inv, b=dsDrag.k==='kep'?q:dsGeo.kep, X=m=>pad+m*sc;
-  $('dsRun')?.setAttribute('d',dsRouteD(a,b,X,X)); $('dsPosNote').textContent=`케이블 경로 약 ${dsRunLen(a,b).toFixed(0)}m (여유 10m 포함)`; });
+  const a=dsDrag.k==='inv'?q:dsGeo.inv, b=dsDrag.k==='kep'?q:dsGeo.kep, X=m=>px+m*sc, Y=m=>py+m*sc;
+  $('dsRun')?.setAttribute('d',dsRouteD(a,b,X,Y)); $('dsPosNote').textContent=`케이블 경로 약 ${dsRunLen(a,b).toFixed(0)}m (여유 10m 포함)`; });
 const dsDrop=()=>{ if(!dsDrag) return; const d=dsDrag; dsDrag=null; if(dsDragged&&d.q){ dsSet(d.k,{x:+d.q.x.toFixed(1),y:+d.q.y.toFixed(1)}); dsRe(); } };
 $('dsPlan').addEventListener('pointerup',dsDrop); $('dsPlan').addEventListener('pointercancel',dsDrop);
 // 숫자로 위치 넣기
@@ -2949,8 +2954,8 @@ $('dsPlan').addEventListener('click',e=>{
   if(dsDragged){ dsDragged=false; return; }
   if(e.target.closest('[data-mk]')) return;
   const svg=e.target.closest('#dsSvg'); if(!svg||!dsGeo?.svg) return;
-  const r=svg.getBoundingClientRect(), {pad,sc,VW}=dsGeo.svg, f=VW/r.width;
-  const x=((e.clientX-r.left)*f-pad)/sc, y=((e.clientY-r.top)*f-pad)/sc;
+  const r=svg.getBoundingClientRect(), {px,py,sc,VW}=dsGeo.svg, f=VW/r.width;
+  const x=((e.clientX-r.left)*f-px)/sc, y=((e.clientY-r.top)*f-py)/sc;
   const k=document.querySelector('input[name=dsPk]:checked').value;
   dsSet(k,{x:Math.max(0,Math.min(dsGeo.Wm,x)), y:Math.max(0,Math.min(dsGeo.Hm,y))}); dsRe();
 });
