@@ -2318,7 +2318,7 @@ function boqItems(I){
   const eUsed=L.slice(eStart).reduce((a,r)=>a+r.q*r.up0,0);
   add('전기공사','eLab','전기 설치 공사','배선·결선·접지·시험 (인건비)',E.dcKw,'kW',Math.max(eAmt-eUsed,E.dcKw*30000)/Math.max(E.dcKw,1),'노무비');
   if(!I.roof) add('토목','civ','토목 공사','정지·배수·펜스',area,'㎡',A('civil')/Math.max(area,1),'노무비');
-  add('계통연계','grid','한전 인입·연계',`${cap<100?'저압':'특고압'} · 인입점까지 약 ${Math.round(run)}m`,1,'식',A('grid'),'경비');
+  add('계통연계','grid','한전 부담금',`계통연계 공사비 부담금 (한전 납부) · ${cap<100?'저압':'특고압'} · 인입점까지 약 ${Math.round(run)}m`,1,'식',A('grid'),'경비');
   add('설계·인허가','des','설계·구조 검토·인허가·감리','외부 기술사·설계업체·행정사 위탁',1,'식',A('design'),'경비');
   const ov=st.boqUp||{}, tx=st.boqTx||{}; L.forEach(r=>{ r.sp0=r.sp; r.n0=r.n; if(tx[r.k]?.n) r.n=tx[r.k].n; if(tx[r.k]?.sp!=null&&tx[r.k].sp!=='') r.sp=tx[r.k].sp; r.txEd=!!(tx[r.k]&&(tx[r.k].n||tx[r.k].sp)); r.up=ov[r.k]>=0&&ov[r.k]!==''&&ov[r.k]!=null?+ov[r.k]:r.up0; r.amt=r.q*r.up; r.edit=ov[r.k]!=null; });
   return {L, C};
@@ -2432,7 +2432,7 @@ function qtRender(){
    <table><tbody>
      <tr><th style="width:9em">대금 지급</th><td>${esc(q.pay||'계약금 30% · 중도금 60% (기자재 반입 시) · 잔금 10% (준공·사용전검사 후)')}</td></tr>
      ${q.period?`<tr><th>공사 기간</th><td>${esc(q.period)}</td></tr>`:''}
-     <tr><th>포함</th><td>위 내역의 기자재 공급·설치, 전기 공사, ${I.roof?'':'토목 공사, '}한전 연계 공사, 설계·구조 검토·인허가 서류(외부 전문업체 위탁)</td></tr>
+     <tr><th>포함</th><td>위 내역의 기자재 공급·설치, 전기 공사, ${I.roof?'':'토목 공사, '}한전 부담금(계통연계 공사비), 설계·구조 검토·인허가 서류(외부 전문업체 위탁)</td></tr>
      <tr><th>불포함</th><td>토지 매입·임대료, 한전 계통 보강 등 추가 부담금, 인허가 관청 수수료·채권, 측량·지반 조사, 보험료(별도 협의)</td></tr>
      <tr><th>유의 사항</th><td><ul><li>예상 설계 기준 견적이며, 현장 실측·구조 검토·한전 협의 결과에 따라 금액이 달라질 수 있습니다.</li><li>기자재 가격·환율이 크게 바뀌면 협의하여 조정할 수 있습니다.</li><li>발전량·수익은 날씨와 운영 조건에 따라 달라지며 이 견적서는 이를 약속하지 않습니다.</li></ul></td></tr>
    </tbody></table>`;
