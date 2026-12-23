@@ -218,15 +218,20 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
 #dsBoq td:last-child{white-space:nowrap}
 .boqt{width:100%;border-collapse:collapse;font-size:14.5px;font-variant-numeric:tabular-nums}
-.boqt th{background:var(--ink);color:var(--bg);padding:9px 8px;font-weight:700;white-space:nowrap;position:sticky;top:0}
-.boqt td{padding:8px;border-bottom:1px solid var(--rule);vertical-align:middle}
+.boqt th{background:var(--ink);color:var(--bg);padding:9px 5px;font-weight:700;white-space:nowrap;position:sticky;top:0}
+.boqt td{padding:7px 5px;border-bottom:1px solid var(--rule);vertical-align:middle}
 .boqt td.c,.boqt th.c{text-align:center;white-space:nowrap}
 .boqt tr.boqg td{background:var(--panel);font-weight:700;font-size:15px;border-top:2px solid var(--ink)}
 .boqt .boqn{font-weight:700}
 .boqt .boqs{color:var(--mute);font-size:13px;font-weight:400;margin-top:2px}
-.boqt .boqh{font-size:13px;color:var(--mute);min-width:7.5em}
+.boqt input.boqTx{display:block;width:100%;min-width:10em;border:1px solid transparent;background:transparent;padding:2px 4px;min-height:0;border-radius:4px;color:inherit;font-family:inherit}
+.boqt input.boqTx.boqn{font-size:14.5px;font-weight:700;color:var(--ink)}
+.boqt input.boqTx:hover{border-color:var(--rule)}.boqt input.boqTx:focus{border-color:var(--teal);background:var(--bg)}
+.boqt input.boqTx[data-ed]{color:var(--teal)}
+.boqt .boqh{font-size:12.5px;color:var(--mute)}
 .boqt .boqh b{color:var(--ink)}
-.boqt input.boqUp{width:8.2em;text-align:right;min-height:36px;padding:4px 8px;font-variant-numeric:tabular-nums}
+.boqb{white-space:nowrap;font-size:12.5px}.boqb input{width:6.2em;text-align:right;min-height:32px;padding:2px 6px;font-variant-numeric:tabular-nums}
+.boqt input.boqUp{width:7.4em;text-align:right;min-height:36px;padding:4px 8px;font-variant-numeric:tabular-nums}
 .boqt input.boqUp.ed{border-color:var(--teal);font-weight:700;background:color-mix(in srgb,var(--teal) 8%,transparent)}
 .boqt tbody tr:not(.boqg):hover td{background:color-mix(in srgb,var(--teal) 5%,transparent)}
 .qtgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 14px}
@@ -639,7 +644,8 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
     <div class="dstep" id="dsStep4">
       <h3><b>4</b>설계 예상 내역서</h3>
       <div id="dsBoq"></div>
-      <div class="prjbar" style="margin:10px 0 0"><button type="button" class="ghost" id="boqCsv">내역서 CSV(엑셀) 받기</button></div>
+      <div class="prjbar" style="margin:10px 0 0"><button type="button" id="boqApply">이 내역서 금액을 예상 공사비·수익성에 적용</button><button type="button" class="ghost" id="boqUnapply">예상 공사비 자동 계산으로 되돌리기</button><button type="button" class="ghost" id="boqCsv">내역서 CSV(엑셀) 받기</button></div>
+      <p class="note" id="boqApplyMsg" role="status" style="margin:6px 0 0"></p>
     </div>
     <div class="dstep" id="dsStep5">
       <h3><b>5</b>설계 도서</h3>
@@ -2280,7 +2286,9 @@ const CAB_STD = [
   ['F-CV 6㎟ × 4C',6400],['F-CV 16㎟ × 4C',12900],['F-CV 35㎟ × 4C',25300],['F-CV 70㎟ × 4C',48000],['F-CV 95㎟ × 4C',64300],['F-CV 120㎟ × 4C',80500],['F-CV 185㎟ × 4C',122800],['F-CV 240㎟ × 4C',158500],
   ['CNCV-W 60㎟ × 3C (22.9kV)',45000],['CNCV-W 95㎟ × 3C (22.9kV)',62000],['GV 16㎟ (접지)',3500],['GV 35㎟ (접지)',7000],['STP 2P 차폐 (통신)',1200]];
 const cabA = sp => +(sp.match(/([\d.]+)㎟/)||[])[1]||0;
-const BOQ_CAB = sp => { const a=cabA(sp);
+const cabOv=()=>{ try{ return JSON.parse(localStorage.getItem('solar-cabstd')||'{}'); }catch{ return {}; } };
+const BOQ_CAB = sp => { const o=cabOv()[cabBasis(sp)]; return o>0 ? o : BOQ_CAB0(sp); };
+const BOQ_CAB0 = sp => { const a=cabA(sp);
   if(/PV/.test(sp)) return a>=10?3600:a>=6?2400:1800;
   if(/CNCV/.test(sp)) return a>=95?62000:45000;
   if(/STP/.test(sp)) return 1200;
@@ -2312,7 +2320,7 @@ function boqItems(I){
   if(!I.roof) add('토목','civ','토목 공사','정지·배수·펜스',area,'㎡',A('civil')/Math.max(area,1),'노무비');
   add('계통연계','grid','한전 인입·연계',`${cap<100?'저압':'특고압'} · 인입점까지 약 ${Math.round(run)}m`,1,'식',A('grid'),'경비');
   add('설계·인허가','des','설계·구조 검토·인허가·감리','외부 기술사·설계업체·행정사 위탁',1,'식',A('design'),'경비');
-  const ov=st.boqUp||{}; L.forEach(r=>{ r.up=ov[r.k]>=0&&ov[r.k]!==''&&ov[r.k]!=null?+ov[r.k]:r.up0; r.amt=r.q*r.up; r.edit=ov[r.k]!=null; });
+  const ov=st.boqUp||{}, tx=st.boqTx||{}; L.forEach(r=>{ r.sp0=r.sp; r.n0=r.n; if(tx[r.k]?.n) r.n=tx[r.k].n; if(tx[r.k]?.sp!=null&&tx[r.k].sp!=='') r.sp=tx[r.k].sp; r.txEd=!!(tx[r.k]&&(tx[r.k].n||tx[r.k].sp)); r.up=ov[r.k]>=0&&ov[r.k]!==''&&ov[r.k]!=null?+ov[r.k]:r.up0; r.amt=r.q*r.up; r.edit=ov[r.k]!=null; });
   return {L, C};
 }
 function boqHTML(I){
@@ -2322,18 +2330,23 @@ function boqHTML(I){
   const direct=mat+lab+exp, gmA=direct*gm/100, pfA=(direct+gmA)*pf/100, ctA=(direct+gmA+pfA)*ct/100, tot=direct+gmA+pfA+ctA, vat=tot*0.1;
   dsBoqRows=L; dsBoqSum={mat,lab,exp,direct,gm,gmA,pf,pfA,ct,ctA,tot,vat};
   let g0='';
-  const hint=r=> r.k==='mod'&&I.eq.modW ? `Wp당 <b>${won(Math.round(r.up/I.eq.modW))}원</b>` : (r.k==='str'||r.k==='strI')&&I.eq.dcKw ? `kW당 <b>${won(Math.round(r.amt/I.eq.dcKw))}원</b>`
-    : r.k.startsWith('cab') ? `m당 <b>${won(Math.round(r.up))}원</b><br>${cabBasis(r.sp)}${r.edit?` (기준 ${won(BOQ_CAB(r.sp))}원)`:''}` : r.u==='식'?'일괄' : r.u==='㎡'?`㎡당 <b>${won(Math.round(r.up))}원</b>` : '';
+  const bIn=(r,mode,v,pre,post='')=>`<div class="boqb">${pre} <input class="boqB" data-k="${r.k}" data-m="${mode}" data-sp="${esc(r.sp0)}" type="text" inputmode="numeric" value="${won(Math.round(v))}" aria-label="${esc(r.n)} ${pre} 단가 기준 (원)">${post}</div>`;
+  const hint=r=> r.k==='mod'&&I.eq.modW ? bIn(r,'wp',r.up/I.eq.modW,'Wp당')
+    : r.k==='inv' ? bIn(r,'unit',r.up,'1대당',I.eq.invKw?`<div class="note" style="margin:2px 0 0">kW당 ${won(Math.round(r.up/I.eq.invKw))}원</div>`:'')
+    : (r.k==='str'||r.k==='strI')&&I.eq.dcKw ? bIn(r,'kw',r.amt/I.eq.dcKw,'kW당')
+    : r.k.startsWith('cab') ? bIn(r,'cab',BOQ_CAB(r.sp0),'기준 m당',`<div class="note" style="margin:2px 0 0">${cabBasis(r.sp0)}${r.edit&&Math.round(r.up)!==BOQ_CAB(r.sp0)?' · 이 줄은 단가를 따로 고침':''}</div>`)
+    : r.u==='식'?'일괄' : r.u==='㎡'?`㎡당 <b>${won(Math.round(r.up))}원</b>` : '';
   const body=L.map(r=>{ let gh=''; if(r.g!==g0){ const sub=L.filter(x=>x.g===r.g).reduce((a,x)=>a+x.amt,0);
       gh=`<tr class="boqg"><td colspan="5">${esc(r.g)}</td><td class="n">${f(sub)}</td><td class="n">${(sub/direct*100).toFixed(1)}%</td></tr>`; } g0=r.g;
-    return gh+`<tr><td><div class="boqn">${esc(r.n)}</div><div class="boqs">${esc(r.sp)}</div></td><td class="n">${won(r.q)}</td><td class="c">${r.u}</td>
+    return gh+`<tr><td><input class="boqTx boqn" data-k="${r.k}" data-f="n" value="${esc(r.n)}" aria-label="품목 이름"${r.txEd?' data-ed="1"':''}><input class="boqTx boqs" data-k="${r.k}" data-f="sp" value="${esc(r.sp)}" aria-label="${esc(r.n)} 규격"></td><td class="n">${won(r.q)}</td><td class="c">${r.u}</td>
       <td class="n"><input class="boqUp${r.edit?' ed':''}" data-k="${r.k}" type="text" inputmode="numeric" value="${won(Math.round(r.up))}" aria-label="${esc(r.n)} 단가 (원)"></td>
       <td class="boqh">${hint(r)}</td><td class="n"><b>${f(r.amt)}</b></td><td class="c">${r.cls}</td></tr>`; }).join('');
   const pin=(id,v,l)=>`<input id="${id}" type="number" min="0" max="50" step="0.5" value="${v}" aria-label="${l}" style="width:5em;text-align:right">%`;
-  return `<div class="scroll"><table class="boqt"><thead><tr><th>품목 · 규격</th><th class="n">수량</th><th class="c">단위</th><th class="n">단가 (원)</th><th>단가 기준</th><th class="n">금액 (원)</th><th class="c">구분</th></tr></thead><tbody>${body}</tbody></table></div>
+  return `<div class="scroll"><table class="boqt"><thead><tr><th>품목 · 규격</th><th class="n">수량</th><th class="c">단위</th><th class="n">단가 (원)</th><th>단가 기준 (원)</th><th class="n">금액 (원)</th><th class="c">구분</th></tr></thead><tbody>${body}</tbody></table></div>
     <details style="margin:10px 0 0"><summary><b>케이블 m당 기준 단가표</b> (예시)</summary>
-      <table class="stack" style="margin-top:6px"><thead><tr><th>케이블</th><th class="n">m당 단가 (원)</th></tr></thead><tbody>${CAB_STD.map(([n,v])=>`<tr><td>${n}</td><td class="n">${won(v)}</td></tr>`).join('')}</tbody></table>
-      <p class="note">구리 시세와 제조사·물량에 따라 크게 바뀌는 예시 값입니다. 전선 업체 견적을 받으면 위 내역서의 단가 칸을 고치세요. 케이블 길이는 전기 설계의 거리 계산(여유 10%)에서 나옵니다.</p></details>
+      <table class="stack" style="margin-top:6px"><thead><tr><th>케이블</th><th class="n">m당 단가 (원)</th></tr></thead><tbody>${CAB_STD.map(([n])=>{ const k=cabBasis(n), ov=cabOv()[k]>0; return `<tr><td>${n}</td><td class="n"><input class="cabStd${ov?' ed':''}" data-b="${esc(k)}" type="text" inputmode="numeric" value="${won(BOQ_CAB(n))}" aria-label="${n} m당 단가" style="width:8em;text-align:right;min-height:32px;padding:2px 8px${ov?';border-color:var(--teal);font-weight:700':''}"></td></tr>`; }).join('')}</tbody></table>
+      <div class="prjbar" style="margin:6px 0 0"><button type="button" class="ghost" id="cabStdReset" style="min-height:32px;padding:2px 10px">케이블 기준 단가 처음 값으로</button></div>
+      <p class="note">구리 시세와 제조사·물량에 따라 크게 바뀌는 예시 값입니다. 전선 업체 견적을 받으면 이 표의 m당 단가를 고치세요. 고친 기준 단가는 모든 프로젝트에 공통으로 저장되고, 같은 규격 케이블 줄에 바로 반영됩니다. 케이블 길이는 전기 설계의 거리 계산(여유 10%)에서 나옵니다.</p></details>
     <h4 style="margin:16px 0 6px">원가 계산</h4>
     <table class="stack"><tbody>
      <tr><td>재료비</td><td class="n">${f(mat)}</td></tr><tr><td>노무비</td><td class="n">${f(lab)}</td></tr><tr><td>경비 (연계·설계·인허가)</td><td class="n">${f(exp)}</td></tr>
@@ -2344,9 +2357,9 @@ function boqHTML(I){
      <tr class="tot"><td>공사 금액 (VAT 별도) · kW당 ${f(tot/Math.max(I.eq.dcKw,1))}원</td><td class="n">${f(tot)}</td></tr>
      <tr><td>부가가치세 10%</td><td class="n">${f(vat)}</td></tr>
      <tr class="tot"><td>총액 (VAT 포함)</td><td class="n">${f(tot+vat)}</td></tr>
-     <tr><td style="color:var(--mute)">참고: 예상 공사비 탭 금액</td><td class="n" style="color:var(--mute)">${f(C.total)} (${tot>=C.total?'+':''}${((tot-C.total)/C.total*100).toFixed(1)}%)</td></tr>
+     <tr><td style="color:var(--mute)">참고: 예상 공사비 탭 금액 ${C.manual?'(내역서·직접 입력 금액)':'(자동)'}</td><td class="n" style="color:var(--mute)">${f(C.total)} (${tot>=C.total?'+':''}${((tot-C.total)/C.total*100).toFixed(1)}%)</td></tr>
     </tbody></table>
-    <p class="note">수량은 배치도·전기 설계에서 자동으로 나옵니다(케이블은 여유 10% 포함). 처음 단가는 예상 공사비 탭 kW당 단가를 나눈 예시값이라, 견적을 받으면 단가 칸을 고치세요. 고친 단가는 굵게 표시되고 이 프로젝트에 저장됩니다. <button type="button" class="ghost" id="boqReset" style="min-height:32px;padding:2px 10px">단가 처음 값으로</button></p>`;
+    <p class="note">수량은 배치도·전기 설계에서 자동으로 나옵니다(케이블은 여유 10% 포함). 처음 단가는 예상 공사비 탭 kW당 단가를 나눈 예시값이라, 견적을 받으면 단가 칸을 고치세요. 고친 단가는 굵게 표시되고 이 프로젝트에 저장됩니다. 품목 이름과 규격(제조사·모델 등)도 눌러서 고칠 수 있고, 견적서에 그대로 들어갑니다. <button type="button" class="ghost" id="boqReset" style="min-height:32px;padding:2px 10px">단가 처음 값으로</button> <button type="button" class="ghost" id="boqTxReset" style="min-height:32px;padding:2px 10px">품목·규격 처음 값으로</button></p>`;
 }
 let dsBoqSum={};
 // 견적서: 설계 예상 내역서 원가 → 고객용 견적서
@@ -2799,6 +2812,14 @@ $('qtHtml').addEventListener('click',async()=>{ qtRender(); const nm=($('qtNo').
   try{ await downloads.save({filename:`견적서_${nm}.html`, data:qtHtmlDoc()}); }catch(e){ console.warn(e); } });
 $('qtCsv').addEventListener('click',()=>$('boqCsv').click());
 document.querySelector('[role=tab][data-t="quote"]').addEventListener('click',()=>{ qtLoad(); qtRender(); });
+// 내역서 금액 → 예상 공사비(원/kW 직접 입력) → 예상 수익성까지 바뀜. 지금 단가를 고정해서 금액이 다시 흔들리지 않게 함
+$('boqApply').addEventListener('click',()=>{
+  const S=dsBoqSum, I=lastDI; if(!I||!S.tot||!dsBoqRows.length) return;
+  const o={...(dsGet().boqUp||{})}; dsBoqRows.forEach(r=>{ if(o[r.k]==null) o[r.k]=Math.round(r.up); }); dsSet('boqUp',o);
+  const kw=Math.round(S.tot/Math.max(I.cap,1)); $('kwCost').value=kw; markAuto('kwCost','내역서');
+  $('kwCost').dispatchEvent(new Event('input',{bubbles:true})); $('kwCost').dispatchEvent(new Event('change',{bubbles:true}));
+  $('boqApplyMsg').textContent=`예상 공사비를 kW당 ${won(kw)}원(총 ${eok(S.tot)}, VAT 별도)으로 바꿨습니다. 예상 수익성도 이 금액으로 다시 계산됩니다. 단가를 또 고치면 이 버튼을 다시 누르세요.`; });
+$('boqUnapply').addEventListener('click',()=>{ $('kwCost').value=''; $('kwCost').dispatchEvent(new Event('input',{bubbles:true})); $('kwCost').dispatchEvent(new Event('change',{bubbles:true})); $('boqApplyMsg').textContent='예상 공사비를 자동 계산으로 되돌렸습니다. 내역서에서 고친 단가는 그대로 남아 있습니다.'; });
 $('boqCsv').addEventListener('click',async()=>{
   if(!dsBoqRows.length) return; const q=v=>`"${String(v).replace(/"/g,'""')}"`, S=dsBoqSum, R=Math.round;
   const lines=[['공종','품목','규격·근거','수량','단위','단가(원)','금액(원)','구분'],...dsBoqRows.map(r=>[r.g,r.n,r.sp,r.q,r.u,R(r.up),R(r.amt),r.cls]),[],
@@ -2811,11 +2832,18 @@ $('boqCsv').addEventListener('click',async()=>{
 // 내역서 단가·비율 고치기 (칸을 벗어나거나 Enter 때 저장하고 다시 계산)
 $('dsBoq').addEventListener('change',e=>{ const t=e.target;
   if(t.classList.contains('boqUp')){ const o={...(dsGet().boqUp||{})}; const v=t.value.replace(/[^\d]/g,''); if(v==='') delete o[t.dataset.k]; else o[t.dataset.k]=+v; dsSet('boqUp',o); }
+  else if(t.classList.contains('boqTx')){ const a={...(dsGet().boqTx||{})}, k=t.dataset.k; a[k]={...(a[k]||{})}; a[k][t.dataset.f]=t.value.trim(); if(!a[k].n&&!a[k].sp) delete a[k]; dsSet('boqTx',a); }
+  else if(t.classList.contains('boqB')){ const v=+t.value.replace(/[^\d]/g,''), k=t.dataset.k, o={...(dsGet().boqUp||{})}, I=lastDI, row=dsBoqRows.find(r=>r.k===k);
+    if(t.dataset.m==='cab'){ const c=cabOv(); const b=cabBasis(t.dataset.sp); if(v>0) c[b]=v; else delete c[b]; try{ localStorage.setItem('solar-cabstd',JSON.stringify(c)); }catch{} delete o[k]; }
+    else if(v>0 && I && row){ o[k] = t.dataset.m==='unit' ? v : t.dataset.m==='wp' ? Math.round(v*I.eq.modW) : Math.round(v*I.eq.dcKw/Math.max(row.q,1)); }
+    else delete o[k];
+    dsSet('boqUp',o); }
+  else if(t.classList.contains('cabStd')){ const v=+t.value.replace(/[^\d]/g,''), c=cabOv(); if(v>0) c[t.dataset.b]=v; else delete c[t.dataset.b]; try{ localStorage.setItem('solar-cabstd',JSON.stringify(c)); }catch{} }
   else if(['boqGm','boqPf','boqCt'].includes(t.id)) dsSet(t.id, t.value===''?null:+t.value);
   else return;
   if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } });
-$('dsBoq').addEventListener('input',e=>{ const t=e.target; if(!t.classList.contains('boqUp')) return; const d=t.value.replace(/[^\d]/g,''); const pos=t.value.length-t.selectionStart; t.value=d?(+d).toLocaleString('ko-KR'):''; try{ const n=Math.max(0,t.value.length-pos); t.setSelectionRange(n,n); }catch{} });
-$('dsBoq').addEventListener('click',e=>{ if(e.target.id!=='boqReset') return; dsSet('boqUp',null); if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } });
+$('dsBoq').addEventListener('input',e=>{ const t=e.target; if(!/\b(boqUp|boqB|cabStd)\b/.test(t.className)) return; const d=t.value.replace(/[^\d]/g,''); const pos=t.value.length-t.selectionStart; t.value=d?(+d).toLocaleString('ko-KR'):''; try{ const n=Math.max(0,t.value.length-pos); t.setSelectionRange(n,n); }catch{} });
+$('dsBoq').addEventListener('click',e=>{ if(e.target.id==='boqTxReset'){ dsSet('boqTx',null); if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } return; } if(e.target.id==='cabStdReset'){ try{ localStorage.removeItem('solar-cabstd'); }catch{} if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } return; } if(e.target.id!=='boqReset') return; dsSet('boqUp',null); if(lastDI){ $('dsBoq').dataset.h=''; renderDesign(lastDI); } });
 $('dwUp').addEventListener('click',()=>$('dwFile').click());
 $('dwFile').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
   let blob=f; try{ blob=await shrink(f); }catch{}
