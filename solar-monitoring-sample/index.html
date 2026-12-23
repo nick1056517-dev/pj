@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>발전소 모니터링 샘플</title>
+<meta name="claude:search" content="태양광 발전소 원격 모니터링 화면의 샘플 홈페이지입니다. 발전소를 고르면 지금 출력, 오늘 발전량과 매출, 시간대별 발전 곡선, 인버터별 상태, 경보와 O&M 출동 기록, 월별 발전량, 다음 점검 일정을 볼 수 있고 하루를 빠르게 돌려 보는 시연 모드가 있습니다. 짙은 자줏빛 바탕에 분홍 강조색을 쓴 관제 화면 같은 대시보드입니다. 태양광 모니터링, O&M 관제, 발전량 대시보드라고도 부릅니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;600&family=Noto+Sans+KR:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--ink:#fff;--mute:#bfb0cc;--dusk:#8f7aa8;--rose:#ff8fa3;--line:#3a2a44;--card:#24162b;--ok:#9be3b8;--warn:#ffd27a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{border-bottom:1px solid var(--line)}
+header .wrap{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;min-height:64px}
+.logo{font:600 18px "Inter Tight","Noto Sans KR",sans-serif;margin-right:auto}
+.logo i{font-style:normal;color:var(--rose)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{color:var(--mute);text-decoration:none;padding:10px 12px;border-radius:8px;font-size:15px}
+nav a:hover,nav a:focus-visible{color:var(--ink);background:var(--card);outline:none}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:18px 0 6px}
+select,button{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px}
+button{cursor:pointer}
+button:hover{border-color:var(--dusk)}
+:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+button.on{background:var(--rose);color:#1a0f1f;border-color:var(--rose);font-weight:600}
+.status{display:inline-flex;align-items:center;gap:8px;font-size:15px;color:var(--mute)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px #9be3b833}
+.dot.warn{background:var(--warn);box-shadow:0 0 0 4px #ffd27a33}
+.hero{position:relative;margin-top:8px}
+#chart{display:block;width:100%;height:min(56vh,480px)}
+.float{position:absolute;top:10px;left:0;pointer-events:none}
+.now{font:300 clamp(52px,9vw,104px)/1 "Inter Tight",sans-serif;letter-spacing:-.02em}
+.now small{font-size:.32em;color:var(--mute);margin-left:6px}
+.float p{margin:6px 0 0;color:var(--mute);font-size:15px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:14px 0 0}
+.kpis div{background:var(--bg);padding:14px 16px}
+.kpis b{display:block;font:600 26px/1.15 "Inter Tight","Noto Sans KR",sans-serif}
+.kpis span{font-size:13px;color:var(--mute)}
+h2{font:600 24px/1.2 "Inter Tight","Noto Sans KR",sans-serif;margin:44px 0 4px}
+.lead{color:var(--mute);margin:0 0 14px;font-size:15px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:28px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-weight:400;color:var(--mute);text-align:left;font-size:13px;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid var(--line)}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.meter{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:4px}
+.meter i{display:block;height:100%;background:var(--dusk)}
+.tag{font-size:13px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.tag.ok{color:var(--ok)}.tag.warn{color:var(--warn);border-color:#ffd27a66}.tag.bad{color:var(--rose);border-color:#ff8fa366}
+.months{display:grid;gap:6px}
+.mrow{display:grid;grid-template-columns:3em minmax(0,1fr) 10em;gap:10px;align-items:center;font-size:14px}
+.mtrack{position:relative;height:18px}
+.mtrack i{position:absolute;left:0;top:0;bottom:0;background:var(--dusk);border-radius:3px}
+.mtrack u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--rose)}
+.mrow .v{white-space:nowrap;font-size:13px;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:18px;font-size:13px;color:var(--mute);margin:0 0 10px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:6px;background:var(--c)}
+ul.log{list-style:none;margin:0;padding:0}
+ul.log li{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;align-items:start}
+ul.log time{color:var(--mute);font-variant-numeric:tabular-nums}
+.plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.plan div{background:var(--card);border-radius:12px;padding:16px}
+.plan b{display:block;font-size:17px;margin:2px 0}
+.plan span{font-size:13px;color:var(--mute)}
+#report{white-space:pre-wrap;background:var(--card);border-radius:12px;padding:16px;font-size:14px;color:var(--mute);margin:12px 0 0}
+footer{border-top:1px solid var(--line);margin-top:56px;padding:24px 0 40px;color:var(--mute);font-size:13px}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.float{position:static}#chart{height:300px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="logo">발전소 <i>모니터링</i></div>
+  <nav><a href="#now">실시간</a><a href="#inv">인버터</a><a href="#alarm">경보·출동</a><a href="#month">월별</a><a href="#om">O&amp;M 일정</a></nav>
+</div></header>
+
+<main class="wrap">
+  <div class="bar" id="now">
+    <label for="plant" style="position:absolute;left:-9999px">발전소 선택</label>
+    <select id="plant"></select>
+    <span class="status"><i class="dot" id="dot"></i><span id="stxt"></span></span>
+    <span style="margin-left:auto"></span>
+    <button type="button" id="demo">하루 빠르게 돌려 보기</button>
+  </div>
+
+  <div class="hero">
+    <svg id="chart" role="img" aria-label="오늘 시간대별 발전 출력과 예상 출력 곡선"></svg>
+    <div class="float">
+      <div class="now" id="pw">0<small>kW</small></div>
+      <p id="pwsub"></p>
+    </div>
+  </div>
+  <div class="legend"><span style="--c:var(--rose)">실제 출력</span><span style="--c:var(--dusk)">예상 출력 (맑은 날 기준)</span><span style="--c:#ffffff55">일사량</span></div>
+  <div class="kpis" id="kpis"></div>
+  <p class="lead" style="margin-top:8px">샘플 데이터입니다. 실제 서비스에서는 인버터·RTU에서 받은 값으로 바뀝니다.</p>
+
+  <div class="grid2">
+    <section id="inv">
+      <h2>인버터별 상태</h2>
+      <p class="lead">출력이 다른 인버터보다 낮으면 '주의'로 표시하고 경보로 넘깁니다.</p>
+      <div class="scroll"><table><thead><tr><th>인버터</th><th>출력</th><th class="n">효율</th><th class="n">온도</th><th>상태</th></tr></thead><tbody id="invt"></tbody></table></div>
+    </section>
+    <section id="alarm">
+      <h2>경보와 O&amp;M 출동</h2>
+      <p class="lead">경보가 뜨면 담당자에게 알리고, 출동·조치 결과까지 한 줄로 남깁니다.</p>
+      <ul class="log" id="log"></ul>
+    </section>
+  </div>
+
+  <section id="month">
+    <h2>월별 발전량: 예상 대비</h2>
+    <p class="lead">막대는 실제 발전량, 빨간 선은 수익성 검토 때 잡은 예상치입니다. 예상보다 5% 넘게 낮은 달은 점검 대상입니다.</p>
+    <div class="months" id="months"></div>
+  </section>
+
+  <section id="om">
+    <h2>O&amp;M 일정과 고객 보고</h2>
+    <p class="lead">정기 점검·세척 일정을 관리하고, 고객에게 보낼 월간 요약을 바로 만듭니다.</p>
+    <div class="plan" id="plan"></div>
+    <p style="margin:16px 0 0"><button type="button" id="mk">이번 달 고객 보고 문구 만들기</button> <button type="button" id="cp" hidden>복사</button></p>
+    <div id="report" hidden></div>
+  </section>
+</main>
+<footer><div class="wrap">발전소 모니터링 샘플 화면 · 표시된 발전소·수치는 모두 시연용 예시입니다.</div></footer>
+
+<script>
+{
+const PRICE = 142.5; // 원/kWh (20년 고정가격 142,507원/MWh 가정)
+const PEAK = [2.9,3.5,3.9,4.3,4.4,3.9,3.3,3.6,3.6,3.6,3.0,2.7]; // 월별 하루 평균 발전시간 (가정)
+const PLANTS = [
+  {id:'a', name:'샘플 A · 지붕형 (자가)', cap:99.8, inv:2, seed:3},
+  {id:'b', name:'샘플 B · 토지형 (고객)', cap:998, inv:10, seed:7, weak:4},
+  {id:'c', name:'샘플 C · 축사 지붕 (고객)', cap:299, inv:3, seed:11, off:true},
+];
+const $ = i => document.getElementById(i);
+const fmt = (n,d=0) => n.toLocaleString('ko-KR',{maximumFractionDigits:d,minimumFractionDigits:d});
+const rnd = s => { let x = Math.sin(s)*10000; return x - Math.floor(x); };
+
+let cur = PLANTS[0], demo = null, simMin = null;
+
+// 계절별 해 뜨는/지는 시각 (6월 길고 12월 짧게)
+const MO = new Date().getMonth(), cw = Math.cos(2*Math.PI*(MO-5.5)/12);
+const RISE = 6.35-1.15*cw, SET = 18.25+1.25*cw;
+const base = h => h<RISE||h>SET ? 0 : Math.pow(Math.sin(Math.PI*(h-RISE)/(SET-RISE)),1.4);
+let baseSum=0; for(let t=0;t<24*60;t+=5) baseSum+=base(t/60)*5/60;
+// 하루 맑은 날 발전량이 월 평균 발전시간의 약 1.15배가 되도록 맞춤
+const shape = h => base(h)*Math.min(1/0.86, PEAK[MO]*1.15/baseSum);
+const cloud = (p,h) => { const k=Math.floor(h*4); return 1 - 0.35*Math.max(0,rnd(p.seed*97+k)-0.62)*2.6; };
+const expKW = (p,h) => p.cap*0.86*shape(h);
+const actKW = (p,h) => expKW(p,h)*cloud(p,h)*(p.weak?0.97:1);
+const nowMin = () => { if (simMin!=null) return simMin; const d=new Date(); return d.getHours()*60+d.getMinutes(); };
+
+function kwhUntil(p,m){ let s=0; for(let t=0;t<m;t+=5) s+=actKW(p,t/60)*5/60; return s; }
+
+function drawChart(){
+  const svg=$('chart'), W=svg.clientWidth, H=svg.clientHeight; if(!W) return;
+  const m=nowMin(), p=cur, top=Math.max(expKW(p,(RISE+SET)/2)*1.12, p.cap*0.1), padB=26, padL=6;
+  const x=h=>padL+(W-padL-6)*(h-4)/18, y=v=>(H-padB)-(H-padB-20)*v/top;
+  const pts=(f,end)=>{ const a=[]; for(let t=4*60;t<=end;t+=5) a.push(`${x(t/60).toFixed(1)},${y(f(p,t/60)).toFixed(1)}`); return a.join(' '); };
+  let g='';
+  for(let h=6;h<=20;h+=2) g+=`<line x1="${x(h)}" x2="${x(h)}" y1="14" y2="${H-padB}" stroke="#3a2a44"/><text x="${x(h)}" y="${H-8}" fill="#bfb0cc" font-size="12" text-anchor="middle">${h}시</text>`;
+  const irr=pts((q,h)=>top*0.9*shape(h)*cloud(q,h),22*60);
+  g+=`<polyline points="${irr}" fill="none" stroke="#ffffff55" stroke-width="1" stroke-dasharray="2 4"/>`;
+  g+=`<polyline points="${pts(expKW,22*60)}" fill="none" stroke="#8f7aa8" stroke-width="2"/>`;
+  const end=Math.max(4*60,Math.min(m,22*60)), a=pts(actKW,end);
+  g+=`<polygon points="${x(4)},${y(0)} ${a} ${x(end/60)},${y(0)}" fill="#ff8fa322"/><polyline points="${a}" fill="none" stroke="#ff8fa3" stroke-width="2.5"/>`;
+  if(m>=4*60&&m<=22*60){ const v=actKW(p,m/60); g+=`<line x1="${x(m/60)}" x2="${x(m/60)}" y1="14" y2="${H-padB}" stroke="#ff8fa3" stroke-dasharray="3 3"/><circle cx="${x(m/60)}" cy="${y(v)}" r="5" fill="#ff8fa3"/>`; }
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.innerHTML=g;
+}
+
+function render(){
+  const p=cur, m=nowMin(), h=m/60, d=new Date(), mo=d.getMonth();
+  const pw = p.off&&h>=13.5 ? actKW(p,h)*0.67 : actKW(p,h);
+  const today = kwhUntil(p,m) * (p.off&&h>13.5 ? 0.93 : 1);
+  const expDay = PEAK[mo]*p.cap, util = today/(p.cap*24)*100;
+  const hh=String(Math.floor(m/60)).padStart(2,'0'), mm=String(m%60).padStart(2,'0');
+  $('pw').innerHTML = `${fmt(pw,1)}<small>kW</small>`;
+  $('pwsub').textContent = `${hh}:${mm} 기준 · 설비 ${fmt(p.cap,1)}kW의 ${fmt(pw/p.cap*100,0)}%`;
+  const warn = p.weak || (p.off&&h>=13.5);
+  $('dot').className = 'dot'+(warn?' warn':''); $('stxt').textContent = warn ? '주의 1건 · 확인 중' : '정상 운전';
+  const mDays = d.getDate()-1, monthKwh = PEAK[mo]*p.cap*0.97*mDays + today;
+  $('kpis').innerHTML = [
+    [`${fmt(today,0)} kWh`, `오늘 발전량 (하루 예상 ${fmt(expDay,0)})`],
+    [`${fmt(today*PRICE/10000,1)}만원`, '오늘 매출 (고정가격 기준)'],
+    [`${fmt(monthKwh/1000,1)} MWh`, `이번 달 누적 (${mo+1}월)`],
+    [`${fmt(util,1)}%`, '오늘 이용률'],
+    [`${fmt(today*0.4594/1000,2)} t`, '오늘 탄소 감축 (CO₂)'],
+  ].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+
+  let rows='';
+  for(let i=1;i<=p.inv;i++){
+    const share=p.cap/p.inv, bad=p.weak===i, cut=p.off&&i===2&&h>=13.5;
+    const v = cut ? 0 : pw/p.inv*(bad?0.78:1+(rnd(p.seed+i)-0.5)*0.04);
+    const eff = v>0 ? (bad?94.1:97.6+rnd(i*3)*0.6) : 0, temp = v>0 ? 34+v/share*18+rnd(i)*3 : 18;
+    const st = cut ? '<span class="tag bad">통신 끊김</span>' : bad ? '<span class="tag warn">출력 저하</span>' : v>0 ? '<span class="tag ok">정상</span>' : '<span class="tag">대기</span>';
+    rows+=`<tr><td>INV-${String(i).padStart(2,'0')}</td><td>${fmt(v,1)} kW<div class="meter"><i style="width:${Math.min(100,v/share*100).toFixed(0)}%"></i></div></td><td class="n">${v>0?fmt(eff,1)+'%':'-'}</td><td class="n">${fmt(temp,0)}℃</td><td>${st}</td></tr>`;
+  }
+  $('invt').innerHTML=rows;
+
+  const L=[];
+  if(p.off&&h>=13.5) L.push(['13:32','INV-02 통신 끊김 · 출력 0kW','<span class="tag bad">출동 배정</span>']);
+  if(p.weak) L.push(['11:05',`INV-${String(p.weak).padStart(2,'0')} 출력이 평균보다 22% 낮음`,'<span class="tag warn">원격 확인 중</span>']);
+  L.push(['어제','정기 점검 완료 · 접속반 단자 조임','<span class="tag ok">조치 완료</span>'],['12/18','모듈 오염 경보 · 세척 일정 등록','<span class="tag ok">조치 완료</span>'],['12/09','계통 전압 상승으로 일시 정지 (12분)','<span class="tag ok">자동 복귀</span>']);
+  $('log').innerHTML=L.map(([t,s,g])=>`<li><time>${t}</time><span>${s}</span>${g}</li>`).join('');
+
+  const days=[31,28,31,30,31,30,31,31,30,31,30,31]; let mr='', mx=0; const data=[];
+  for(let k=0;k<12;k++){ const e=PEAK[k]*p.cap*days[k]/1000, f=k<mo?(k===mo-3?0.91:0.955+rnd(p.seed*13+k)*0.07):k===mo?mDays/days[k]*0.97:null; data.push([e,f==null?null:e*f]); mx=Math.max(mx,e*1.08); }
+  data.forEach(([e,a],k)=>{ const low=a!=null&&k<mo&&a<e*0.95;
+    mr+=`<div class="mrow"><span>${k+1}월</span><div class="mtrack">${a!=null?`<i style="width:${(a/mx*100).toFixed(1)}%;${low?'background:var(--warn)':''}"></i>`:''}<u style="left:${(e/mx*100).toFixed(1)}%"></u></div><span class="v">${a!=null?fmt(a,1)+' / ':''}${fmt(e,1)} MWh</span></div>`; });
+  $('months').innerHTML=mr;
+
+  $('plan').innerHTML=[
+    ['다음 정기 점검','1월 8일 (목)','분기 점검 · 접속반·인버터·접지'],
+    ['모듈 세척','2월 중','오염 경보 기준 발전 3% 손실 시'],
+    ['안전관리 보고','매월 말','전기안전관리자 점검 기록 제출'],
+    ['계약 갱신','O&M 계약 2년차','kW당 연간 관리비 기준'],
+  ].map(([a,b,c])=>`<div><span>${a}</span><b>${b}</b><span>${c}</span></div>`).join('');
+  drawChart();
+}
+
+function report(){
+  const p=cur, d=new Date(), mo=d.getMonth(), mDays=d.getDate()-1, e=PEAK[mo]*p.cap*mDays, a=e*0.97;
+  return `[${p.name.split(' · ')[0]}] ${mo+1}월 발전 보고 (${mo+1}/1~${mo+1}/${mDays||1})\n`+
+  `· 발전량 ${fmt(a,0)}kWh (예상 ${fmt(e,0)}kWh 대비 ${fmt(a/e*100,0)}%)\n`+
+  `· 매출 약 ${fmt(a*PRICE/10000,0)}만원 (고정가격 ${fmt(PRICE*1000,0)}원/MWh 기준)\n`+
+  `· 경보 ${p.weak||p.off?'1건 (조치 진행 중)':'없음'} · 다음 정기 점검 1월 8일\n`+
+  `· 탄소 감축 약 ${fmt(a*0.4594/1000,1)}t CO₂`;
+}
+
+$('plant').innerHTML = PLANTS.map(p=>`<option value="${p.id}">${p.name} · ${p.cap}kW</option>`).join('');
+$('plant').addEventListener('change', e=>{ cur=PLANTS.find(p=>p.id===e.target.value); $('report').hidden=true; $('cp').hidden=true; render(); });
+$('demo').addEventListener('click', ()=>{
+  if(demo){ clearInterval(demo); demo=null; simMin=null; $('demo').classList.remove('on'); $('demo').textContent='하루 빠르게 돌려 보기'; render(); return; }
+  simMin=5*60; $('demo').classList.add('on'); $('demo').textContent='시연 멈추기';
+  demo=setInterval(()=>{ simMin+=10; if(simMin>21*60) simMin=5*60; render(); },400);
+});
+$('mk').addEventListener('click', ()=>{ $('report').textContent=report(); $('report').hidden=false; $('cp').hidden=false; });
+$('cp').addEventListener('click', async ()=>{ try{ await navigator.clipboard.writeText($('report').textContent); $('cp').textContent='복사됨'; }catch{ $('cp').textContent='직접 선택해 복사하세요'; } setTimeout(()=>$('cp').textContent='복사',1800); });
+
+const ro = new ResizeObserver(drawChart); ro.observe($('chart'));
+setInterval(()=>{ if(!demo) render(); }, 30000);
+render();
+}
+</script>
+</body>
+</html>
