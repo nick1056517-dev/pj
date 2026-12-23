@@ -162,6 +162,16 @@ nav .btn{min-height:42px;padding:8px 16px}
 .cmp .r.base i{background:var(--navy)}
 .cmp .r b{text-align:right}
 .sky2{background:var(--sky)}
+.omcalc{background:#0f2d4d;color:#fff;border:1px solid #2f5279;border-radius:18px;padding:clamp(18px,2.4vw,28px)}
+.omcalc .form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.omcalc label{color:#dbe6f1}.omcalc input{background:var(--deep);color:#fff;border-color:#2f5279}
+.omcalc .full{grid-column:1/-1}.omcalc input[type=range]{width:100%;padding:0;accent-color:#ffb81c}
+.omres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.omres div{background:var(--deep);border-radius:12px;padding:12px}.omres b{display:block;font-size:22px;color:#ffb81c}.omres span{font-size:13px;color:#dbe6f1}
+.omcalc .note{color:#9fb6cc;margin:10px 0 0;font-size:13px}
+.loss{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:28px;padding:0;list-style:none}
+.loss li{border:1px solid var(--rule,#d5dde6);border-top:3px solid #ffb81c;border-radius:12px;padding:14px}.loss b{display:block;margin-bottom:4px}.loss span{font-size:14px}
+@media(max-width:600px){.omres,.omcalc .form{grid-template-columns:minmax(0,1fr)}}
 .big2{font-size:26px;font-weight:900;margin:6px 0 0!important;color:var(--ink)}
 #price .flow span{background:var(--card)}
 .feat{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -205,7 +215,7 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betwee
 <nav aria-label="주 메뉴">
   <div class="in">
     <a class="logo" href="#top"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="10" r="6" fill="#ffb81c"/><path d="M3 25l4-9h14l4 9z" fill="#12345a"/><path d="M10 16l-2 9M18 16l2 9M5 20.5h18" stroke="#fff" stroke-width="1.2"/></svg>햇살발전</a>
-    <div class="links"><a href="#who">대상</a><a href="#why">왜 지금</a><a href="#svc">서비스</a><a href="#tl">일정</a><a href="#docs">준비 서류</a><a href="#ai">AI 분석</a><a href="#after">전체 서비스</a><a href="#mon">모니터링</a><a href="#price">요금</a><a href="#faq">자주 묻는 질문</a></div>
+    <div class="links"><a href="#who">대상</a><a href="#why">왜 지금</a><a href="#svc">서비스</a><a href="#tl">일정</a><a href="#docs">준비 서류</a><a href="#ai">AI 분석</a><a href="#after">전체 서비스</a><a href="#om">관리와 수익</a><a href="#mon">모니터링</a><a href="#price">요금</a><a href="#faq">자주 묻는 질문</a></div>
     <a class="btn sun" href="#contact">무료 입찰 진단</a>
   </div>
 </nav>
@@ -378,6 +388,45 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betwee
   </div>
 </section>
 
+<section class="band" id="om">
+  <div class="in two">
+    <div>
+      <h2>고정가격 20년, 수익률 차이는 관리에서 납니다</h2>
+      <p class="lead">장기 고정가격계약은 판매 단가가 20년 동안 바뀌지 않습니다. 매출은 <b>발전량 × 고정 단가</b>이므로 단가로 만회할 방법이 없고, <b>덜 만든 전기는 그대로 덜 번 돈</b>이 됩니다. 같은 단가로 계약한 발전소끼리도 얼마나 빨리 고장을 찾고 고치는지, 오염과 음영을 어떻게 관리하는지에 따라 수익률이 갈립니다.</p>
+      <ul class="ticks">
+        <li>멈춘 인버터를 며칠 늦게 발견하면 그동안의 발전량이 전부 손실입니다</li>
+        <li>발전량이 조금씩 줄어드는 문제는 눈으로는 알아채기 어려워, 데이터로 비교해야 찾을 수 있습니다</li>
+        <li>그래서 우리는 AI 모니터링으로 기대 발전량과 매일 비교하고, 원인과 조치를 기록합니다</li>
+      </ul>
+    </div>
+    <section class="omcalc" aria-labelledby="omH">
+      <h3 id="omH" style="margin:0 0 4px">발전량이 줄면 얼마를 덜 벌까</h3>
+      <p class="note" style="margin:0 0 14px">값을 바꾸면 바로 다시 계산합니다.</p>
+      <div class="form">
+        <div><label for="omCap">설비 용량 (kW)</label><input id="omCap" type="number" min="10" step="10" value="100" inputmode="numeric"></div>
+        <div><label for="omHrs">하루 평균 발전시간</label><input id="omHrs" type="number" min="2" max="5" step="0.1" value="3.6" inputmode="decimal"></div>
+        <div class="full"><label for="omPrice">계약 단가 (원/kWh, 본인 계약 단가로 바꿔 넣으세요)</label><input id="omPrice" type="number" step="0.1" value="142.5" inputmode="decimal"></div>
+        <div class="full"><label for="omLoss">관리 부족으로 줄어든 발전량: <b id="omLossV">5%</b></label><input id="omLoss" type="range" min="1" max="20" step="1" value="5"></div>
+      </div>
+      <div class="omres" aria-live="polite">
+        <div><b id="omKwh">-</b><span>1년 덜 만든 전기</span></div>
+        <div><b id="omYr">-</b><span>1년 덜 번 돈</span></div>
+        <div><b id="om20">-</b><span>20년 덜 번 돈</span></div>
+      </div>
+      <p class="note">단순 예시 계산입니다 (발전량 = 용량 × 발전시간 × 365일, 모듈 노화·출력제어 미반영). 실제 손실은 현장마다 다릅니다.</p>
+    </section>
+  </div>
+  <div class="in">
+    <ul class="loss">
+      <li><b>인버터 정지·통신 끊김</b><span>고장 알림으로 바로 알고, 출동까지 걸린 시간을 기록</span></li>
+      <li><b>모듈 오염 (먼지·새 배설물)</b><span>발전 저하 추이를 보고 세척 시기를 판단</span></li>
+      <li><b>음영 (풀·나무·주변 건물)</b><span>시간대별 발전 곡선으로 그늘 영향을 확인</span></li>
+      <li><b>스트링·접속반 이상</b><span>혼자 낮은 줄을 찾아 점검 목록에 올림</span></li>
+      <li><b>출력제어</b><span>제어 시간과 손실량을 기록해 보고서로 정리</span></li>
+    </ul>
+  </div>
+</section>
+
 <section class="band sky2" id="mon">
   <div class="in two">
     <div>
@@ -457,6 +506,17 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betwee
 {
 const $ = id => document.getElementById(id);
 const won = n => Math.round(n).toLocaleString('ko-KR');
+function omCalc(){
+  const g=id=>+document.getElementById(id).value||0, L=g('omLoss')/100;
+  const kwh=g('omCap')*g('omHrs')*365*L, yr=kwh*g('omPrice');
+  const man=x=>x>=1e8?(x/1e8).toFixed(2).replace(/\.?0+$/,'')+'억 원':Math.round(x/1e4).toLocaleString('ko-KR')+'만 원';
+  document.getElementById('omLossV').textContent=g('omLoss')+'%';
+  document.getElementById('omKwh').textContent=won(kwh)+' kWh';
+  document.getElementById('omYr').textContent=man(yr);
+  document.getElementById('om20').textContent=man(yr*20);
+}
+for (const id of ['omCap','omHrs','omPrice','omLoss']) document.getElementById(id).addEventListener('input', omCalc);
+omCalc();
 const eok = n => n>=1e8 ? (n/1e8).toFixed(2)+'억 원' : Math.round(n/1e4).toLocaleString('ko-KR')+'만 원';
 const today = () => { const d=new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
 const day = s => { const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); };
