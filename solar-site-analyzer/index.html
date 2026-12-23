@@ -88,6 +88,9 @@ button:disabled{opacity:.5;cursor:default}
 .dspick button{min-height:34px;padding:4px 12px;font-size:13px}
 #dsPlan svg.pk{cursor:crosshair}
 .dsfig figcaption{font-size:13px;color:var(--mute);margin-top:6px}
+.safebox{border:1px solid var(--rule);border-left:4px solid var(--sun);border-radius:8px;padding:12px 14px;margin:0 0 16px;background:var(--panel)}
+.safebox .st{display:inline-flex;gap:4px;margin-right:12px}.safebox .st.ok{color:var(--good)}.safebox .st.no{color:var(--bad)}
+.bkh{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:4px}.bkh li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}.bkh button{min-height:32px;padding:2px 10px;font-size:13px}
 .drop{border:2px dashed var(--rule);border-radius:10px;padding:14px;text-align:center;cursor:pointer;display:block;color:var(--mute);font-size:14px;margin:0}
 .drop img{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:6px;margin-bottom:8px}
 .drop.over{border-color:var(--teal)}
@@ -602,6 +605,13 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
     <h2>프로젝트 관리</h2>
     <div class="prjbar"><button type="button" id="prjNew">+ 새 프로젝트</button><button type="button" class="ghost" id="prjSaveBtn">전체 저장</button><span id="prjMsg" class="note" role="status"></span></div>
     <p class="note" id="syMsg" role="status" style="margin:-8px 0 14px">구글 드라이브 연결을 확인하는 중…</p>
+    <div class="safebox" id="safeBox">
+      <b>데이터 안전 저장</b>
+      <div id="safeState" class="note">저장 위치를 확인하는 중…</div>
+      <div class="prjbar" style="margin:8px 0 0"><button type="button" class="ghost" id="bkDown">백업 파일 내려받기</button><button type="button" class="ghost" id="bkUpBtn">백업 파일로 되돌리기</button><button type="button" class="ghost" id="bkHistBtn">이전 저장본 보기</button><input type="file" id="bkFile" accept="application/json,.json" hidden></div>
+      <div id="bkHist"></div>
+      <p class="note" id="bkMsg" role="status" style="margin:6px 0 0"></p>
+    </div>
     <div id="prjOut"></div>
   </section>
   <section role="tabpanel" id="p-report">
@@ -2805,7 +2815,7 @@ async function syRaw(tool, input){ // payload 와 모든 text 블록을 함께 �
   const res = await gd.callTool(gdServer, tool, input, {cache:false});
   return [res?.payload, ...(res?.content||[]).map(b=>b.text ?? b.resource?.blob ?? b.resource?.text)];
 }
-function syDraw(t){ syMsgT=t; for (const id of ['syMsg','hdrMsg']){ const m=$(id); if(m) m.textContent=t; } }
+function syDraw(t){ syMsgT=t; for (const id of ['syMsg','hdrMsg']){ const m=$(id); if(m) m.textContent=t; } try{ safeDraw(); }catch{} }
 async function syFolderId(){ const root = await gdFolder(GD_ROOT,'root',GD_ROOT); return gdFolder(SY_FOLDER, root, GD_ROOT+'/'+SY_FOLDER); }
 async function syList(fid){
   const q = `parentId = '${fid}' and trashed = false and title contains '${SY_PREFIX}'`;
@@ -2881,6 +2891,98 @@ async function syStart(){
 setInterval(()=>syPush(false), 20000);
 addEventListener('pagehide', ()=>syPush(false));
 
+
+// ---------- 데이터 안전 저장: 브라우저 + 앱 저장소(서버) + 구글 드라이브 + 백업 파일 ----------
+// 앱 저장소(db)의 appdata/latest 에 최신본, appdata_hist 에 최근 저장본 10개를 둡니다.
+// 앱을 열 때 이 기기보다 새 저장본이 있으면 불러옵니다(구글 드라이브와 같은 방식, 더 최신 것이 이김).
+const BK_KEEP = 10;
+let bkState='wait', bkLast='', bkBusy=false, bkAt=0, bkErr='';
+const bkDoc = () => JSON.stringify({app:'solar', v:1, savedAt:Date.now(), data:sySnap()});
+function safeDraw(){
+  const el=$('safeState'); if(!el) return;
+  const t = ms => ms ? new Date(ms).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}) : '';
+  const st=(ok,name,why)=>`<span class="st ${ok?'ok':'no'}">${ok?'✓':'✕'} ${name}${why?` <span class="note">(${esc(why)})</span>`:''}</span>`;
+  el.innerHTML = st(LS_OK,'이 브라우저') +
+    st(bkState==='ready', '앱 저장소(서버)', bkState==='ready' ? (bkAt?`${t(bkAt)} 저장`:'연결됨') : bkState==='wait' ? '확인 중' : (bkErr||'이 화면에서는 쓸 수 없음')) +
+    st(syState==='ready', '구글 드라이브', syState==='ready' ? (syAt()?`${t(syAt())} 저장`:'연결됨') : syState==='wait'||syState==='pulling' ? '확인 중' : '연결 안 됨') +
+    `<br>세 곳 중 한 곳만 살아 있어도 데이터를 되살릴 수 있습니다. 중요한 작업 뒤에는 '백업 파일 내려받기'로 내 컴퓨터에도 한 부 남겨 두세요.`;
+}
+async function bkPull(){
+  const snap = await fdb.collection('appdata').doc('latest').get();
+  if (!snap.exists) return false;
+  const o = syParse(snap.data().body); if(!o?.data) return false;
+  if ((o.savedAt||0) <= syAt()) { bkAt=o.savedAt; return false; }
+  syApply(o); bkAt=o.savedAt; return true;
+}
+async function bkPush(force){
+  if (bkState!=='ready' || bkBusy) return;
+  const data = JSON.stringify(sySnap());
+  if (!force && data===bkLast) return;
+  bkBusy=true;
+  try{
+    const now=Date.now(), body=JSON.stringify({app:'solar', v:1, savedAt:now, data:JSON.parse(data)});
+    await fdb.collection('appdata').doc('latest').set({body, savedAt:now, size:body.length});
+    await fdb.collection('appdata_hist').doc(String(now)).set({body, savedAt:now, size:body.length});
+    bkLast=data; bkAt=now; bkErr='';
+    if (syAt()<now) localStorage.setItem('solar-sync-at', String(now));
+    try{ const h = await fdb.collection('appdata_hist').orderBy('savedAt','desc').get(); for (const d of h.docs.slice(BK_KEEP)) await fdb.collection('appdata_hist').doc(d.id).delete(); }catch{}
+  }catch(e){ bkErr='저장 실패: '+(e?.message||e).toString().slice(0,80); console.warn('bkPush', e); }
+  finally{ bkBusy=false; safeDraw(); }
+}
+async function bkStart(){
+  let n=0; while(fState==='wait' && n++<120) await new Promise(r=>setTimeout(r,500));
+  if (!fdb){ bkState='off'; safeDraw(); return; }
+  try{
+    const got = await bkPull(); bkState='ready';
+    if (got){ const all=prjLoad(); if(!prjOpenLast()) render(); prjDraw(); prjMsg(`앱 저장소에서 더 최근 저장본을 불러왔습니다 (프로젝트 ${Object.keys(all).length}개).`); }
+    bkLast = got ? JSON.stringify(sySnap()) : '';
+    bkPush(!got);
+  }catch(e){ bkState='off'; bkErr='불러오기 실패'; console.warn('bkStart', e); }
+  safeDraw();
+}
+bkStart();
+setInterval(()=>bkPush(false), 20000);
+setInterval(safeDraw, 15000);
+addEventListener('pagehide', ()=>bkPush(false));
+// 백업 파일 내려받기 / 되돌리기
+$('bkDown').addEventListener('click', async ()=>{
+  const name=`태양광종합관리_백업_${ymd(new Date())}.json`, doc=bkDoc();
+  try{ if(downloads){ await downloads.save({filename:name, data:doc}); $('bkMsg').textContent=`${name} 을(를) 내려받았습니다.`; return; } }catch{}
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([doc],{type:'application/json'})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  $('bkMsg').textContent=`${name} 을(를) 내려받았습니다.`;
+});
+function bkRestore(o, from){
+  if(!o?.data){ $('bkMsg').textContent='이 앱의 백업 파일이 아닙니다.'; return; }
+  const n = (()=>{ try{ return Object.keys(JSON.parse(o.data['solar-projects']||'{}')).length; }catch{ return 0; } })();
+  if(!confirm(`${from}${/[일]$/.test(from)?'':''} (${new Date(o.savedAt||0).toLocaleString('ko-KR')}, 프로젝트 ${n}개)으로 되돌릴까요?\n지금 상태는 되돌리기 전에 이전 저장본으로 한 번 더 저장해 둡니다.`)) return;
+  (async()=>{
+    try{ await bkPush(true); }catch{}
+    // 되돌리기는 프로젝트를 합치지 않고 그대로 덮어씀
+    for (const [k,v] of Object.entries(o.data)) if(typeof v==='string') try{ localStorage.setItem(k,v); }catch{}
+    localStorage.setItem('solar-sync-at', String(Date.now()));
+    try{ const q=JSON.parse(localStorage.getItem('solar-equip')||'{}'); q.mods||=[]; q.invs||=[]; eqCustom=q; fillEqSelects(); }catch{}
+    bkLast=''; syLastSent=''; if(!prjOpenLast()) render(); prjDraw();
+    $('bkMsg').textContent=`${from}${/[일]$/.test(from)?'로':'으로'} 되돌렸습니다. 앱 저장소와 구글 드라이브에도 곧 저장됩니다.`;
+    bkPush(true); try{ syPush(true); }catch{}
+  })();
+}
+$('bkUpBtn').addEventListener('click', ()=>$('bkFile').click());
+$('bkFile').addEventListener('change', async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  try{ bkRestore(syParse(await f.text()), '백업 파일'); }catch{ $('bkMsg').textContent='파일을 읽지 못했습니다.'; } });
+$('bkHistBtn').addEventListener('click', async ()=>{
+  const box=$('bkHist');
+  if(!fdb){ box.innerHTML='<p class="note">앱 저장소를 쓸 수 없는 화면입니다. 백업 파일을 쓰세요.</p>'; return; }
+  box.textContent='불러오는 중…';
+  try{
+    const h = await fdb.collection('appdata_hist').orderBy('savedAt','desc').limit(BK_KEEP).get();
+    if(!h.docs.length){ box.innerHTML='<p class="note">아직 저장본이 없습니다.</p>'; return; }
+    box.innerHTML = '<ul class="bkh">'+h.docs.map((d,i)=>{ const v=d.data(); return `<li><span>${esc(new Date(v.savedAt).toLocaleString('ko-KR'))}</span><span class="note">${Math.round((v.size||0)/1024)}KB</span><button type="button" class="ghost" data-bkid="${esc(d.id)}">이 저장본으로 되돌리기</button></li>`; }).join('')+'</ul>';
+  }catch(e){ box.innerHTML='<p class="note">저장본 목록을 불러오지 못했습니다.</p>'; }
+});
+$('bkHist').addEventListener('click', async e=>{ const b=e.target.closest('[data-bkid]'); if(!b) return;
+  try{ const d=await fdb.collection('appdata_hist').doc(b.dataset.bkid).get(); bkRestore(syParse(d.data().body), '이전 저장본'); }catch{ $('bkMsg').textContent='저장본을 읽지 못했습니다.'; } });
+// 전체 저장 버튼을 누르면 앱 저장소에도 바로 저장
+for (const id of ['hdrSave','prjSaveBtn']) $(id)?.addEventListener('click', ()=>setTimeout(()=>bkPush(true), 300));
 
 // ---------- 장기계약 입찰 (2026년 제2차 태양광 고정가격계약 경쟁입찰 공고, 재생에너지센터 공고 제2026-40호) ----------
 const BID_DOCS_N = '입찰: 장기계약 입찰 서류';
