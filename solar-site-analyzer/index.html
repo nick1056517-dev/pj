@@ -2322,12 +2322,20 @@ function boqItems(I){
   const eAmt=A('elec'), eStart=L.length;
   const cabName=sp=>/PV/.test(sp)?'DC 케이블 (모듈 → 인버터)':/CNCV/.test(sp)?'특고압 케이블 (수배전반 → 한전 인입)':/STP/.test(sp)?'통신 케이블 (RS485)':/GV/.test(sp)?'접지 케이블':'AC 케이블 (인버터 → 배전반·인입)';
   const cabOrd=sp=>/PV/.test(sp)?0:/F-CV/.test(sp)?1:/CNCV/.test(sp)?2:/GV/.test(sp)?3:4;
-  Object.entries(dsCab).sort((a,b)=>cabOrd(a[0])-cabOrd(b[0])).forEach(([sp,m],i)=>add('전기공사','cab'+i,cabName(sp),sp,m*1.1,'m',BOQ_CAB(sp),'재료비'));
+  const cabs=Object.entries(dsCab).sort((a,b)=>cabOrd(a[0])-cabOrd(b[0])).map(([sp,m],i)=>({sp,m,k:'cab'+i})), isCom=c=>/STP/.test(c.sp);
+  cabs.filter(c=>!isCom(c)).forEach(c=>add('전기공사',c.k,cabName(c.sp),c.sp,c.m*1.1,'m',BOQ_CAB(c.sp),'재료비'));
   if(central) add('전기공사','jb','접속반','16회로',Math.ceil(nStr/16),'면',1800000,'재료비');
   add('전기공사','pnl',cap<100?'배전반':'수배전반·변압기',cap<100?'저압 배전반 (차단기·계량)':`22.9kV 수전, ${won(Math.round(E.acKw))}kW`,1,'면',cap<100?3500000:Math.max(25000000,E.acKw*45000),'재료비');
-  add('전기공사','rtu','모니터링 RTU·통신','발전량 수집·원격 감시',1,'식',2500000,'재료비');
-  const eUsed=L.slice(eStart).reduce((a,r)=>a+r.q*r.up0,0);
+  // 모니터링 공사는 따로 묶음 (외주 설치). 금액은 전기 예상 금액 안에서 나눔
+  const M=[]; const addM=(...a)=>M.push(a);
+  addM('모니터링 공사','rtu','모니터링 RTU·데이터로거','발전량·인버터 상태 수집, LTE 통신',1,'식',2500000,'재료비');
+  cabs.filter(isCom).forEach(c=>addM('모니터링 공사',c.k,cabName(c.sp),c.sp,c.m*1.1,'m',BOQ_CAB(c.sp),'재료비'));
+  if(cap>=100) addM('모니터링 공사','sens','일사량·온도 센서','경사면 일사계, 모듈 온도계',1,'식',1200000,'재료비');
+  addM('모니터링 공사','monI','모니터링 설치·설정 (외주)','결선·통신 개통·원격 감시 화면 설정',1,'식',cap>=500?3000000:1500000,'노무비');
+  const mUsed=M.reduce((a,x)=>a+Math.max(0,Math.round(x[4]))*Math.round(x[6]),0);
+  const eUsed=L.slice(eStart).reduce((a,r)=>a+r.q*r.up0,0)+mUsed;
   add('전기공사','eLab','전기 설치 공사','배선·결선·접지·시험 (인건비)',E.dcKw,'kW',Math.max(eAmt-eUsed,E.dcKw*30000)/Math.max(E.dcKw,1),'노무비');
+  M.forEach(a=>add(...a));
   if(!I.roof) add('토목','civ','토목 공사','정지·배수·펜스',area,'㎡',A('civil')/Math.max(area,1),'노무비');
   const KF=kepFee(cap,st); add('계통연계','grid','한전 부담금',`표준시설부담금 · ${KF.low?'저압':'특고압'} ${KF.sup==='ug'?'지중':'공중'} · 한전 선로까지 ${won(KF.d)}m`,1,'식',KF.tot,'경비'); L[L.length-1].kf=KF;
   add('설계·인허가','des','설계·구조 검토·인허가·감리','외부 기술사·설계업체·행정사 위탁',1,'식',A('design'),'경비');
