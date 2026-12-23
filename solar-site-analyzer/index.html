@@ -2350,7 +2350,12 @@ async function dwRun(){
     const R=dwPlace(M,I,mpp,sbM); if(R.err){ $('dwMsg').textContent=R.err; return; }
     dwLast={...R,how,sbM,closed:M.closed,cad,...dwBox(M)}; dsSet('dwRes',{n:R.nMod,kw:+R.kw.toFixed(1),rows:R.nRow,len,sb:sbM,col:kind,mode:dwMode});
     dwDraw(img,M,R,I,how,sbM,src);
-    $('dsPlan').dataset.h=''; renderDesign(lastDI);
+    // 경계 배치 결과를 설계 용량으로 자동 적용 → 구조물·공사비·수익·전기 설계가 이 용량을 따라감
+    const kwB=Math.round(R.kw*10)/10, cv=$('capOv');
+    if(kwB>0 && Math.abs((+cv.value||0)-kwB)>0.05){ cv.value=kwB; markAuto('capOv', cad?'지적도 배치':'도면 배치');
+      cv.dispatchEvent(new Event('input',{bubbles:true})); cv.dispatchEvent(new Event('change',{bubbles:true}));
+      $('dwMsg').textContent+=` 설계 용량을 ${won(kwB)}kWp로 바꿨습니다(왼쪽 '용량 직접 입력').`; }
+    setTimeout(()=>{ if(lastDI){ $('dsPlan').dataset.h=''; renderDesign(lastDI); } },0);
   }catch(e){ console.warn(e); $('dwMsg').textContent=e?.message||'도면을 처리하지 못했습니다.'; }
 }
 function dwDraw(img,M,R,I,how,sbM,src){
