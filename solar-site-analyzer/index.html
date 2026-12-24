@@ -231,6 +231,7 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
 .boqt .boqh{font-size:12.5px;color:var(--mute)}
 .boqt .boqh b{color:var(--ink)}
 .boqown{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--ink);margin:6px 0 0 4px;padding:4px 8px;border:1px solid var(--rule);border-radius:6px;white-space:nowrap;cursor:pointer}.boqown input{width:18px;height:18px;min-height:0}
+.qtscr{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .boqk{display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:12.5px}.boqk select{width:auto;min-height:32px;padding:2px 4px}.boqk input{width:4.5em;text-align:right;min-height:32px;padding:2px 6px}
 .boqb{white-space:nowrap;font-size:12.5px}.boqb input{width:6.2em;text-align:right;min-height:32px;padding:2px 6px;font-variant-numeric:tabular-nums}
 .boqt input.boqUp{width:7.4em;text-align:right;min-height:36px;padding:4px 8px;font-variant-numeric:tabular-nums}
@@ -249,6 +250,7 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
 .qtdoc .qg td{background:#f8f9fa;font-weight:700}
 .qtdoc ul{margin:6px 0;padding-left:20px}
 @media print{ body.pq *{visibility:hidden!important} body.pq #qtDoc, body.pq #qtDoc *{visibility:visible!important}
+  .qtscr{overflow:visible!important}
   body.pq #qtDoc{position:absolute;left:0;top:0;border:0;max-width:none;width:100%;padding:0} }
 .bar{height:10px;background:var(--teal);border-radius:3px}
 .bars{display:grid;gap:6px;margin:8px 0 18px}
@@ -2386,7 +2388,7 @@ function boqHTML(I){
       <p class="note">구리 시세와 제조사·물량에 따라 크게 바뀌는 예시 값입니다. 전선 업체 견적을 받으면 이 표의 m당 단가를 고치세요. 고친 기준 단가는 모든 프로젝트에 공통으로 저장되고, 같은 규격 케이블 줄에 바로 반영됩니다. 케이블 길이는 전기 설계의 거리 계산(여유 10%)에서 나옵니다.</p></details>
     <h4 style="margin:16px 0 6px">원가 계산</h4>
     <table class="stack"><tbody>
-     <tr><td>재료비</td><td class="n">${f(mat)}</td></tr><tr><td>노무비</td><td class="n">${f(lab)}</td></tr><tr><td>경비 (연계·설계·인허가)</td><td class="n">${f(exp)}</td></tr>
+     <tr><td>재료비</td><td class="n">${f(mat)}</td></tr><tr><td>노무비</td><td class="n">${f(lab)}</td></tr><tr><td>경비 (한전 부담금·인허가·설계·감리)</td><td class="n">${f(exp)}</td></tr>
      <tr class="tot"><td>직접 공사원가</td><td class="n">${f(direct)}</td></tr>
      <tr><td>일반관리비 ${pin('boqGm',gm,'일반관리비율')} (직접원가 기준)</td><td class="n">${f(gmA)}</td></tr>
      <tr><td>이윤 ${pin('boqPf',pf,'이윤율')} (직접원가+일반관리비 기준)</td><td class="n">${f(pfA)}</td></tr>
@@ -2480,13 +2482,13 @@ function qtRender(){
     <div><table><tbody><tr><th style="width:7em">상호</th><td>${esc(co.name||'')}</td></tr><tr><th>대표자</th><td>${esc(co.ceo||'')} <span style="float:right;color:#888">(인)</span></td></tr><tr><th>사업자번호</th><td>${esc(co.biz||'')}</td></tr><tr><th>주소</th><td>${esc(co.addr||'')}</td></tr><tr><th>연락처</th><td>${esc(co.tel||'')}</td></tr>${co.lic?`<tr><th>면허·등록</th><td>${esc(co.lic)}</td></tr>`:''}</tbody></table></div></div>
    <p style="margin:14px 0 4px">아래와 같이 견적합니다.</p>
    <table><tbody><tr><th style="width:9em">합계 금액<br><span style="font-weight:400;font-size:12px">(부가세 포함)</span></th><td class="big">일금 ${hanNum(all)}원정 (₩${f(all)})</td></tr></tbody></table>
-   <table><thead><tr><th>품목</th><th>규격</th><th>수량</th><th>단위</th><th>단가 (원)</th><th>금액 (원)</th></tr></thead><tbody>${body}
-     <tr class="qg"><td colspan="5">공급가액</td><td class="n">${f(sup)}</td></tr><tr><td colspan="5">부가가치세 (10%)</td><td class="n">${f(vat)}</td></tr><tr class="qg"><td colspan="5">합계</td><td class="n">${f(all)}</td></tr></tbody></table>
+   <div class="qtscr"><table><thead><tr><th>품목</th><th>규격</th><th>수량</th><th>단위</th><th>단가 (원)</th><th>금액 (원)</th></tr></thead><tbody>${body}
+     <tr class="qg"><td colspan="5">공급가액</td><td class="n">${f(sup)}</td></tr><tr><td colspan="5">부가가치세 (10%)</td><td class="n">${f(vat)}</td></tr><tr class="qg"><td colspan="5">합계</td><td class="n">${f(all)}</td></tr></tbody></table></div>
    <table><tbody>
      <tr><th style="width:9em">대금 지급</th><td>${esc(q.pay||'계약금 30% · 중도금 60% (기자재 반입 시) · 잔금 10% (준공·사용전검사 후)')}</td></tr>
      ${q.period?`<tr><th>공사 기간</th><td>${esc(q.period)}</td></tr>`:''}
-     <tr><th>포함</th><td>위 내역의 기자재 공급·설치, 전기 공사, ${I.roof?'':'토목 공사, '}${L.some(r=>r.k==='grid'&&r.own)?'':'한전 부담금(계통연계 공사비), '}설계·구조 검토·인허가 서류(외부 전문업체 위탁)</td></tr>
-     <tr><th>불포함</th><td>${L.filter(r=>r.own).map(r=>esc(r.n)+'(사업주 부담)').join(', ')}${L.some(r=>r.own)?', ':''}토지 매입·임대료, 한전 계통 보강 등 추가 부담금, 인허가 관청 수수료·채권, 측량·지반 조사, 보험료(별도 협의)</td></tr>
+     <tr><th>포함</th><td>위 내역의 기자재 공급·설치, 전기 공사, 모니터링 공사, ${I.roof?'':'토목 공사, '}${L.some(r=>r.k==='grid'&&r.own)?'':'한전 부담금(계통연계 공사비), '}${I.roof?'':'측량·개발행위허가, '}발전사업 허가, 구조 설계·전기 설계, 전기 공사 감리, 사용 전 검사 대응(외부 전문업체 위탁 포함)</td></tr>
+     <tr><th>불포함</th><td>${L.filter(r=>r.own).map(r=>esc(r.n)+'(사업주 부담)').join(', ')}${L.some(r=>r.own)?', ':''}토지 매입·임대료, 한전 계통 보강 등 추가 부담금, 인허가 관청 수수료·채권, 지반 조사${I.roof?', 측량':''}, 보험료(별도 협의)</td></tr>
      <tr><th>유의 사항</th><td><ul><li>예상 설계 기준 견적이며, 현장 실측·구조 검토·한전 협의 결과에 따라 금액이 달라질 수 있습니다.</li><li>기자재 가격·환율이 크게 바뀌면 협의하여 조정할 수 있습니다.</li><li>발전량·수익은 날씨와 운영 조건에 따라 달라지며 이 견적서는 이를 약속하지 않습니다.</li></ul></td></tr>
    </tbody></table>`;
 }
