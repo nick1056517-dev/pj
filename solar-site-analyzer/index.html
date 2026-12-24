@@ -86,6 +86,10 @@ button:disabled{opacity:.5;cursor:default}
 .dstep>h3 b{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--teal);color:light-dark(#fff,#0b1622);font-size:15px}
 .dssite{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
 @media(max-width:700px){.dssite{grid-template-columns:minmax(0,1fr)}}
+.dsqty{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.dsqty label{display:flex;flex-direction:column;gap:4px;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:10px 12px;flex:1 1 260px;margin:0}
+.dsqty label>span:first-child{font-weight:700}.dsqty small{color:var(--mute);font-size:12px}
+.dsqin{display:flex;align-items:center;gap:6px}.dsqin input{width:9em;font-size:18px;font-weight:700;text-align:right}
 .eqlist td:nth-child(2),.eqlist td:nth-child(6),.eqlist th{white-space:nowrap}
 .dssite{align-items:stretch}.dssite>*{min-width:0}
 .dssite .dsph{position:relative;min-height:240px}.dssite .dsph img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--panel);border-radius:8px;display:block}
@@ -914,9 +918,12 @@ function inputs(){
   else if (land==='forest') w = 0.5;
   else w = cap<100 ? 1.2 : cap<=3000 ? 1.0 : 0.8;
   const u = Object.fromEntries(UNITS.map(([k])=>[k, num('u_'+k)||0]));
-  const nMod = Math.ceil(cap*1000/modW), dcKw = nMod*modW/1000;
-  const nInv = cap>0 ? Math.ceil(cap/(invKw*dcac)) : 0, acKw = nInv*invKw;
-  const eq = {modW, modEff, invKw, invEff, dcac, effK, nMod, dcKw, nInv, acKw, gf: invEff/98,
+  // 전기 설계에서 모듈·인버터 수량을 직접 고치면 그 값을 씀 (프로젝트별 저장)
+  const qOv=(()=>{ try{ return dsGet(); }catch{ return {}; } })();
+  const nModAuto = Math.ceil(cap*1000/modW), nInvAuto = cap>0 ? Math.ceil(cap/(invKw*dcac)) : 0;
+  const nMod = qOv.nModOv>0 ? Math.round(qOv.nModOv) : nModAuto, dcKw = nMod*modW/1000;
+  const nInv = qOv.nInvOv>0 ? Math.round(qOv.nInvOv) : nInvAuto, acKw = nInv*invKw;
+  const eq = {modW, modEff, invKw, invEff, dcac, effK, nMod, dcKw, nInv, acKw, nModAuto, nInvAuto, gf: invEff/98*(qOv.nModOv>0&&nModAuto>0 ? nMod/nModAuto : 1),
     mod: modSel, inv: INVS().find(v=>v.id===$('invSel').value)||null};
   const strings = Math.ceil(nMod/D.series);
   D.strings = strings; D.perInv = nInv ? Math.ceil(strings/nInv) : 0;
@@ -967,11 +974,14 @@ const fixedMWh = I => Math.min(I.bidP, BID_CAP[isJeju(I)?'jeju':'land']) + I.cfp
 const unitPrice = I => I.mode==='contract' ? fixedMWh(I)/1000 : I.smp + I.rec/1000*I.w;
 const priceText = I => I.mode==='contract' ? `20년 고정가격 ${won(Math.round(fixedMWh(I)))}원/MWh = 입찰 ${won(Math.min(I.bidP,BID_CAP[isJeju(I)?'jeju':'land']))} + 탄소 우대 ${won(I.cfp)} (REC 가중치 없음)` : `SMP ${I.smp}원 + REC ${won(I.rec)}원 × 가중치 ${I.w}`;
 function costs(I){
+  const fMod = I.eq?.nModAuto>0 ? I.eq.nMod/I.eq.nModAuto : 1, fInv = I.eq?.nInvAuto>0 ? I.eq.nInv/I.eq.nInvAuto : 1;
   const items = UNITS.filter(([k,,,s])=> s==='all' || (s==='roof')===I.roof).map(([k,n])=>{
     let per = I.u[k];
     if (k==='civil') per *= CIVIL[I.civil] * (I.terrain==='steep'?1.25:1);
     if (k==='grid' && per===80000) per = 15000;   // 예전 기본값을 쓰던 프로젝트
-    return {k, n, per, amt: per*I.cap};
+    // 전기 설계에서 모듈·인버터 수량을 고치면 그 비율만큼 금액도 바뀜
+    const f = k==='module' ? fMod : k==='inverter' ? fInv : 1;
+    return {k, n, per: per*f, amt: per*I.cap*f};
   });
   const sub = items.reduce((s,x)=>s+x.amt,0);
   items.push({k:'cont', n:`예비비 (${CONTINGENCY*100}%)`, per: sub*CONTINGENCY/Math.max(I.cap,1), amt: sub*CONTINGENCY});
@@ -979,7 +989,7 @@ function costs(I){
   if (I.kwCost>0){ const f = I.kwCost/autoKw; items.forEach(x=>{ x.per*=f; x.amt*=f; }); }
   // 모듈 가격(원/Wp)을 넣으면 기본 공사비 안의 모듈 가격과의 차이만큼 더하거나 뺌
   const mod = items.find(x=>x.k==='module'), baseModKw = mod ? mod.per : 0; let modAdd = 0;
-  if (I.modWp>0 && mod){ const per = I.modWp*1000; modAdd = (per-mod.per)*I.cap; mod.per = per; mod.amt = per*I.cap; }
+  if (I.modWp>0 && mod){ const per = I.modWp*1000; modAdd = (per*fMod-mod.per)*I.cap; mod.per = per*fMod; mod.amt = per*I.cap*fMod; }
   const total = items.reduce((s,x)=>s+x.amt,0);
   items.forEach(x=>x.share = total? x.amt/total : 0);
   const landBuy = 0;
@@ -2596,6 +2606,26 @@ function qtLoad(){ const q=qtVals(), co=coGet();
   set('qtTo',q.to); set('qtName',q.name); set('qtNo',q.no); set('qtDate',q.date||new Date().toISOString().slice(0,10)); set('qtValid',q.valid||30); set('qtPeriod',q.period);
   if(q.pay) set('qtPay',q.pay); set('qtDetail',q.detail??'1'); set('qtCont',q.cont??'1');
   for(const k of ['name','ceo','biz','tel','addr','lic']) set('co'+k[0].toUpperCase()+k.slice(1),co[k]); }
+// 직병렬·안전 기준 점검표 (KEC·전기설비기술기준·사용 전 검사 항목 요약)
+function pvStdHTML(I,list){ const D=I.D, E=I.eq, A=dsGeo?dsArray(dsGeo,I):null;
+  const vdLim=L=>L<=60?3:L<=120?5:L<=200?6:7, ok='<b style="color:var(--good,#2b8a3e)">적합</b>', ng=t=>`<b style="color:var(--bad)">${t}</b>`, ck='<span style="color:var(--mute)">현장 확인</span>';
+  const vs=D.vocCold*D.series, mppt=E.inv?.mppt||0, perI=A?Math.max(...A.per,0):D.perInv, par=mppt?Math.ceil(perI/mppt):0;
+  const vdRow=r=>{ const lim=vdLim(r[3]); return [`전압강하 · ${r[0]}`,'긍장 60m 이하 3%, 120m 이하 5%, 200m 이하 6%, 200m 초과 7% 이하',`${r[3].toFixed(0)}m · ${r[6].toFixed(2)}% (한도 ${lim}%)`, r[6]<=lim?ok:ng('초과 · 굵기 올림')]; };
+  const R=[
+    ['직렬 최대 전압','최저 기온 Voc × 직렬 장수 ≤ 인버터 최대 입력 전압',`${won(Math.round(vs))}V ≤ ${won(D.vmax)}V (${D.series}장 직렬)`, vs<=D.vmax?ok:ng('초과 · 직렬 장수 줄임')],
+    ['직류 전압 구분','직류 1,500V 이하 = 저압 (초과 시 고압 기준 적용)',`${won(Math.round(vs))}V`, vs<=1500?ok:ng('고압 기준')],
+    ['직렬 장수 통일','같은 MPPT(입력)에 묶는 스트링은 직렬 장수·방향·경사를 같게',`모든 스트링 ${D.series}장${A&&A.left?` · 남는 모듈 ${A.left}장 미연결`:''}`, A&&A.left?ng('남는 모듈 정리'):ok],
+    ['병렬 스트링 보호','한 입력에 스트링 3개 이상 병렬이면 스트링마다 퓨즈·차단기로 역전류 보호', mppt?`인버터 1대 최대 ${perI}개 ÷ MPPT ${mppt}개 = 입력당 ${par}개`:`인버터 1대 최대 ${perI}개 (MPPT 수 미확인)`, mppt?(par>=3?ng('스트링 퓨즈 필요'):ok):ck],
+    ['직류 케이블','모듈~인버터 구간은 태양광 전용 케이블(KS C IEC 62930 등), 양극·음극 구분','PV 전용 케이블로 선정', ok],
+    ...list.filter(r=>r[6]>0).map(vdRow),
+    ['접지·등전위','모듈 프레임·구조물·인버터 외함 접지, 구조물 열끼리 연결','접지 케이블 물량 반영', ck],
+    ['절연저항 (사용 전 검사)','DC 500V 초과 회로: 시험전압 1,000V에서 1.0MΩ 이상 (500V 이하: 500V에서 1.0MΩ)','준공 전 측정', ck],
+    ['차단·개폐','인버터 입출력 측 개폐기·차단기, 직류 측 개방 시 아크에 견디는 직류용 기기','설계 확정 시 반영', ck],
+  ];
+  return `<h4 style="margin:18px 0 6px">직병렬·안전 기준 점검표</h4>
+   <div class="scroll"><table class="stack"><thead><tr><th>항목</th><th>기준</th><th>이 설계</th><th>판정</th></tr></thead><tbody>
+   ${R.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td style="white-space:nowrap">${r[3]}</td></tr>`).join('')}</tbody></table></div>
+   <p class="note" style="margin:4px 0 0">한국전기설비규정(KEC) 태양광 발전설비 조항, 전기설비기술기준, 한국전기안전공사 사용 전 검사 항목을 바탕으로 정리한 요약입니다. 수치와 조문은 개정될 수 있으니 실시 설계 때 최신 고시와 인버터 데이터시트로 확인하세요.</p>`; }
 function cableHTML(I){
   const G=dsGeo; if(!G||!G.rows.length) return '<p class="note">배치가 없어 계산할 수 없습니다.</p>';
   const {D,E,rows,inv,kep}=G, elr=G.elr||inv, lv=I.cap<100, d1=dsRunLen(inv,elr);
@@ -2634,6 +2664,7 @@ function cableHTML(I){
    ${list.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="n">${won(r[2])}</td><td class="n">${r[3].toFixed(0)} m</td><td class="n">${r[4]?r[4].toFixed(1)+' A':'-'}</td><td>${esc(r[5])}</td><td class="n">${r[6]?r[6].toFixed(2)+'%':'-'}</td><td class="n">${won(Math.round(r[7]))} m</td></tr>`).join('')}
    </tbody></table>
    <table class="stack" style="margin-top:10px"><thead><tr><th>케이블 물량 합계</th><th class="n">길이 (여유 10% 포함)</th></tr></thead><tbody>${Object.entries(sum).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${won(Math.ceil(v*1.1/10)*10)} m</td></tr>`).join('')}</tbody></table>
+   ${pvStdHTML(I,list)}
    <p class="note">인버터 ↔ 전기실 약 ${d1.toFixed(0)}m, 전기실 ↔ 한전 인입 약 ${run.toFixed(0)}m (여유 10m 포함, 배치도에서 점을 옮기면 바뀝니다). ${central?'중앙형 인버터: 접속반을 거쳐 전기실로 모입니다.':'스트링 인버터: 각 열 끝에 나눠 달고 AC로 전기실까지 보냅니다.'} 스트링 최장 ${maxL.toFixed(0)}m. 전압강하는 간이식(DC 35.6·L·I/1000A, 3상 30.8·L·I/1000A)으로 DC 2%·AC 3% 이내가 되도록 골랐고, 허용전류는 개략값입니다. ${dcC.over||(lv&&feed.over)?'<b style="color:var(--bad)">최대 규격으로도 전압강하 기준을 넘습니다. 인버터 위치를 어레이 가까이 옮기세요.</b> ':''}전기 실시설계에서 포설 방법·보정계수로 확정합니다.</p>`;
 }
 function renderDesign(I){
@@ -2657,7 +2688,12 @@ function renderDesign(I){
     <tr class="tot"><td>kW당 필요 면적</td><td class="n">${D.perKw.toFixed(1)} ㎡</td><td>부대 면적 ${(D.margin*100).toFixed(0)}% 포함 (도로·경계 이격·전기실)</td></tr>
     <tr><td>현재 용량 계산에 쓰는 값</td><td class="n">${cur.toFixed(1)} ㎡</td><td>${D.use?'이 배치 결과 사용':'기본 가정 사용 (위 체크하면 배치 결과로 바뀜)'}</td></tr>
    </tbody></table>`;
-  const elec = sldSVG(I) + arraySVG(I) + `<h4 style="margin:16px 0 6px">스트링 구성 (예비)</h4>
+  const qty = `<div class="dsqty" role="group" aria-label="모듈·인버터 수량">
+     <label><span>모듈 수량</span><span class="dsqin"><input type="number" class="dsQty" data-q="nModOv" min="1" step="1" inputmode="numeric" value="${dsGet().nModOv||''}" placeholder="${won(E.nModAuto)}"> 장</span><small>${dsGet().nModOv?`직접 입력 · 자동 ${won(E.nModAuto)}장`:'자동 계산 (용량 ÷ 1장 출력)'} · ${E.modW}W · DC ${won(Math.round(E.dcKw))}kWp</small></label>
+     <label><span>인버터 수량</span><span class="dsqin"><input type="number" class="dsQty" data-q="nInvOv" min="1" step="1" inputmode="numeric" value="${dsGet().nInvOv||''}" placeholder="${won(E.nInvAuto)}"> 대</span><small>${dsGet().nInvOv?`직접 입력 · 자동 ${won(E.nInvAuto)}대`:'자동 계산 (용량 ÷ 1대 용량 × DC/AC)'} · ${won(E.invKw)}kW · AC ${won(E.acKw)}kW · DC/AC ${(E.dcKw/Math.max(E.acKw,1)).toFixed(2)}</small></label>
+     ${dsGet().nModOv||dsGet().nInvOv?'<button type="button" class="ghost" id="dsQtyReset">자동 수량으로 되돌리기</button>':''}
+   </div><p class="note" style="margin:4px 0 12px">고친 수량은 배치도·어레이 설계도·케이블·내역서·견적서·수익성에 모두 반영됩니다. 비워 두면 자동 계산입니다.</p>`;
+  const elec = qty + sldSVG(I) + arraySVG(I) + `<h4 style="margin:16px 0 6px">스트링 구성 (예비)</h4>
    <table class="stack"><thead><tr><th>항목</th><th class="n">값</th><th>근거</th></tr></thead><tbody>
     <tr><td>최저 기온 Voc</td><td class="n">${D.vocCold.toFixed(1)} V</td><td>Voc ${D.voc}V, ${D.tmin}℃ 기준</td></tr>
     <tr><td>최대 직렬 장수</td><td class="n">${D.series}장</td><td>인버터 최대 입력 ${D.vmax}V ÷ 최저 기온 Voc</td></tr>
@@ -3043,6 +3079,8 @@ $('dsBoq').addEventListener('click',e=>{ const b=e.target.closest('.boqtabs butt
 new MutationObserver(()=>{ const B=$('dsBoq'); if(B.querySelector('.boqtabs')) B.querySelectorAll('.boqtabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.sec===(B.dataset.sec||'1')))); }).observe($('dsBoq'),{childList:true});
 { let k='1',q='1'; try{ k=localStorage.getItem('solar-dsstep')||'1'; q=localStorage.getItem('solar-boqsec')||'1'; }catch{} dsStepSet(k); boqSecSet(q); }
 $('dsElec').addEventListener('click',e=>{ const b=e.target.closest('.arrdir button[data-d]'); if(!b) return; dsSet('strDir',b.dataset.d); $('dsElec').dataset.h=''; dsRe(); });
+$('dsElec').addEventListener('change',e=>{ const t=e.target.closest('.dsQty'); if(!t) return; const v=Math.round(+t.value); dsSet(t.dataset.q, v>0?v:null); render(); dsRe(); });
+$('dsElec').addEventListener('click',e=>{ if(!e.target.closest('#dsQtyReset')) return; dsSet('nModOv',null); dsSet('nInvOv',null); render(); dsRe(); });
 let boqLiveT=0;
 $('dsBoq').addEventListener('input',e=>{ const t=e.target; if(!t.matches('input.boqUp,input.boqB,input.boqTx,input.cabStd,input.kepStd,input.kepDist,#boqGm,#boqPf,#boqCt')) return;
   clearTimeout(boqLiveT); boqLiveT=setTimeout(()=>{ if(document.contains(t)) t.dispatchEvent(new Event('change',{bubbles:true})); },350); });
