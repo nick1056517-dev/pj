@@ -232,6 +232,7 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
 .boqt .boqh b{color:var(--ink)}
 .boqown{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--ink);margin:6px 0 0 4px;padding:4px 8px;border:1px solid var(--rule);border-radius:6px;white-space:nowrap;cursor:pointer}.boqown input{width:18px;height:18px;min-height:0}
 .qtscr{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.matbar{display:block;height:10px;background:var(--rule);border-radius:5px;overflow:hidden}.matbar i{display:block;height:100%;background:var(--teal)}
 .boqk{display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:12.5px}.boqk select{width:auto;min-height:32px;padding:2px 4px}.boqk input{width:4.5em;text-align:right;min-height:32px;padding:2px 6px}
 .boqb{white-space:nowrap;font-size:12.5px}.boqb input{width:6.2em;text-align:right;min-height:32px;padding:2px 6px;font-variant-numeric:tabular-nums}
 .boqt input.boqUp{width:7.4em;text-align:right;min-height:36px;padding:4px 8px;font-variant-numeric:tabular-nums}
@@ -2414,6 +2415,26 @@ function boqHTML(I){
       ${row('kW당',C.total/kw,direct/kw,tot/kw)}
       </tbody></table></div>
       <p class="note" style="margin:6px 0 0">① 예상 공사비 탭의 kW당 단가로 낸 금액(예상 공사비에는 모니터링이 전기공사에 묶여 있어 내역서 비율로 나눠 표시) · ② 이 내역서의 직접 공사원가(실제로 들어갈 돈) · ③ ②에 일반관리비·이윤·예비비를 더한 견적 금액. ③과 ②의 차이 <b>${f(tot-direct)}원</b>(${direct?((tot-direct)/direct*100).toFixed(1):0}%)이 회사 몫입니다.${own?` 사업주 부담 ${f(own)}원은 ②·③에서 뺐습니다.`:''}</p>`; })()}
+    ${(()=>{ // 자재 리스트 + 원가 구성 비율 (내역서 품목을 그대로 풀어서)
+      const cat=r=> r.cls!=='재료비' ? (r.cls==='노무비'?'노무비 (설치·시공)':'경비 (한전·인허가·설계·감리)')
+        : r.k==='mod'?'모듈' : r.k==='inv'?'인버터' : r.k==='str'?'구조물' : r.g==='모니터링 공사'?'모니터링 자재' : r.k.startsWith('cab')?'전선·케이블' : '수배전반·접속반';
+      const M=L.filter(r=>r.cls==='재료비'&&!r.own), mT=M.reduce((a,r)=>a+r.amt,0), pc=(v,t)=>t?(v/t*100).toFixed(1)+'%':'—';
+      const C0=['모듈','인버터','구조물','전선·케이블','수배전반·접속반','모니터링 자재','노무비 (설치·시공)','경비 (한전·인허가·설계·감리)'];
+      const CS=C0.map(c=>[c,L.filter(r=>!r.own&&cat(r)===c).reduce((a,r)=>a+r.amt,0)]).filter(x=>x[1]>0);
+      const bar=v=>`<span class="matbar"><i style="width:${Math.min(100,v*100).toFixed(1)}%"></i></span>`;
+      return `<h4 style="margin:18px 0 6px">자재 리스트 <span class="note" style="font-weight:400">(내역서 재료비 품목, VAT 별도)</span></h4>
+      <div class="scroll"><table class="boqt"><thead><tr><th class="c">No.</th><th>자재</th><th>규격</th><th class="n">수량</th><th class="c">단위</th><th class="n">단가 (원)</th><th class="n">금액 (원)</th><th class="n">재료비 중</th><th class="n">직접원가 중</th></tr></thead><tbody>
+      ${M.map((r,i)=>`<tr><td class="c">${i+1}</td><td><b>${esc(r.n)}</b><div class="note" style="margin:0">${cat(r)}</div></td><td class="boqs">${esc(r.sp)}</td><td class="n">${won(r.q)}</td><td class="c">${r.u}</td><td class="n">${f(r.up)}</td><td class="n"><b>${f(r.amt)}</b></td><td class="n">${pc(r.amt,mT)}</td><td class="n">${pc(r.amt,direct)}</td></tr>`).join('')}
+      <tr class="boqg"><td colspan="6">자재 합계 (재료비)</td><td class="n">${f(mT)}</td><td class="n">100%</td><td class="n">${pc(mT,direct)}</td></tr>
+      </tbody></table></div>
+      <h4 style="margin:18px 0 6px">원가 구성 비율</h4>
+      <div class="scroll"><table class="boqt"><thead><tr><th>구분</th><th class="n">금액 (원)</th><th class="n">직접원가 중</th><th style="min-width:9em">비율</th><th class="n">견적 금액 중</th><th class="n">kW당 (원)</th></tr></thead><tbody>
+      ${CS.map(([c,v])=>`<tr><td>${c}</td><td class="n">${f(v)}</td><td class="n"><b>${pc(v,direct)}</b></td><td>${bar(direct?v/direct:0)}</td><td class="n">${pc(v,tot)}</td><td class="n">${f(v/Math.max(I.eq.dcKw,1))}</td></tr>`).join('')}
+      <tr class="boqg"><td>직접 공사원가</td><td class="n">${f(direct)}</td><td class="n">100%</td><td></td><td class="n">${pc(direct,tot)}</td><td class="n">${f(direct/Math.max(I.eq.dcKw,1))}</td></tr>
+      <tr><td>일반관리비·이윤·예비비</td><td class="n">${f(tot-direct)}</td><td class="n">—</td><td></td><td class="n">${pc(tot-direct,tot)}</td><td class="n">${f((tot-direct)/Math.max(I.eq.dcKw,1))}</td></tr>
+      <tr class="boqg"><td>견적 금액 (VAT 별도)</td><td class="n">${f(tot)}</td><td class="n">—</td><td></td><td class="n">100%</td><td class="n">${f(tot/Math.max(I.eq.dcKw,1))}</td></tr>
+      </tbody></table></div>
+      <div class="prjbar" style="margin:8px 0 0"><button type="button" class="ghost" id="matCsv">자재 리스트·원가 비율 CSV(엑셀) 받기</button></div>`; })()}
     <p class="note">수량은 배치도·전기 설계에서 자동으로 나옵니다(케이블은 여유 10% 포함). 처음 단가는 예상 공사비 탭 kW당 단가를 나눈 예시값이라, 견적을 받으면 단가 칸을 고치세요. 고친 단가는 굵게 표시되고 이 프로젝트에 저장됩니다. 품목 이름과 규격(제조사·모델 등)도 눌러서 고칠 수 있고, 견적서에 그대로 들어갑니다. <button type="button" class="ghost" id="boqReset" style="min-height:32px;padding:2px 10px">단가 처음 값으로</button> <button type="button" class="ghost" id="boqTxReset" style="min-height:32px;padding:2px 10px">품목·규격 처음 값으로</button></p>`;
 }
 let dsBoqSum={};
@@ -2875,6 +2896,12 @@ $('boqApply').addEventListener('click',()=>{
   $('kwCost').dispatchEvent(new Event('input',{bubbles:true})); $('kwCost').dispatchEvent(new Event('change',{bubbles:true}));
   $('boqApplyMsg').textContent=`예상 공사비를 kW당 ${won(kw)}원(총 ${eok(S.tot)}, VAT 별도)으로 바꿨습니다. 예상 수익성도 이 금액으로 다시 계산됩니다. 단가를 또 고치면 이 버튼을 다시 누르세요.`; });
 $('boqUnapply').addEventListener('click',()=>{ $('kwCost').value=''; $('kwCost').dispatchEvent(new Event('input',{bubbles:true})); $('kwCost').dispatchEvent(new Event('change',{bubbles:true})); $('boqApplyMsg').textContent='예상 공사비를 자동 계산으로 되돌렸습니다. 내역서에서 고친 단가는 그대로 남아 있습니다.'; });
+$('dsBoq').addEventListener('click',async e=>{ if(e.target.id!=='matCsv'||!dsBoqRows.length) return;
+  const q=v=>`"${String(v).replace(/"/g,'""')}"`, S=dsBoqSum, R=Math.round, M=dsBoqRows.filter(r=>r.cls==='재료비'&&!r.own), mT=M.reduce((a,r)=>a+r.amt,0), P=(v,t)=>t?(v/t*100).toFixed(1)+'%':'';
+  const lines=[['자재 리스트'],['No.','공종','자재','규격','수량','단위','단가(원)','금액(원)','재료비 중','직접원가 중'],...M.map((r,i)=>[i+1,r.g,r.n,r.sp,r.q,r.u,R(r.up),R(r.amt),P(r.amt,mT),P(r.amt,S.direct)]),['','','자재 합계','','','','',R(mT),'100%',P(mT,S.direct)],[],
+    ['원가 구성 비율'],['구분','금액(원)','직접원가 중','견적 금액 중'],...[...document.querySelectorAll('#dsBoq h4')].filter(h=>/원가 구성 비율/.test(h.textContent)).flatMap(h=>[...h.nextElementSibling.querySelectorAll('tbody tr')].map(tr=>{ const c=[...tr.cells].map(td=>td.textContent.trim()); return [c[0],c[1].replace(/,/g,''),c[2],c[4]]; }))];
+  const name=($('addr').value.trim()||'현장').replace(/[\\/:*?"<>|]/g,' ').slice(0,40);
+  try{ await downloads.save({filename:`자재리스트_원가비율_${name}.csv`, data:'\ufeff'+lines.map(l=>l.map(q).join(',')).join('\n')}); }catch(err){ console.warn(err); } });
 $('boqCsv').addEventListener('click',async()=>{
   if(!dsBoqRows.length) return; const q=v=>`"${String(v).replace(/"/g,'""')}"`, S=dsBoqSum, R=Math.round;
   const lines=[['공종','품목','규격·근거','수량','단위','단가(원)','금액(원)','구분'],...dsBoqRows.map(r=>[r.g,r.n,r.sp,r.q,r.u,R(r.up),R(r.amt),r.cls]),[],
