@@ -69,7 +69,7 @@ button:disabled{opacity:.5;cursor:default}
 #p-design:not([data-step="all"]) .dstep{display:none}
 #p-design[data-step="1"] #dsStep1,#p-design[data-step="2"] #dsStep2,#p-design[data-step="3"] #dsStep3,#p-design[data-step="4"] #dsStep4,#p-design[data-step="5"] #dsStep5{display:block;border-top:0;margin-top:10px}
 .dsflow a[aria-current="step"]{background:var(--teal);color:light-dark(#fff,#0b1622)}
-.dsflow li.dsall{counter-increment:none}.dsflow li.dsall a::before{content:'≡'}
+.dsflow li.dsall{counter-increment:none}.dsflow li.dsall a::before{content:'≡'}.dsflow a.dsarr::before{content:'▦'}
 .dsflow a small{font-weight:400;opacity:.85;font-size:12px}
 .dsnav{display:flex;justify-content:space-between;gap:8px;margin:22px 0 0;padding-top:12px;border-top:1px solid var(--rule)}
 #p-design[data-step="all"] .dsnav{display:none}
@@ -592,7 +592,7 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
   </section>
   <section role="tabpanel" id="p-design">
     <div id="dsHead"></div>
-    <ol class="dsflow" aria-label="설계 순서"><li><a href="#dsStep1" data-step="1">현장 위치</a></li><li><a href="#dsStep2" data-step="2">예상 설계 배치도</a></li><li><a href="#dsStep3" data-step="3">전기 설계</a></li><li><a href="#dsStep4" data-step="4">설계 예상 내역서</a></li><li><a href="#dsStep5" data-step="5">설계 도서</a></li><li class="dsall"><a href="#p-design" data-step="all">전체 보기</a></li></ol>
+    <ol class="dsflow" aria-label="설계 순서"><li><a href="#dsStep1" data-step="1">현장 위치</a></li><li><a href="#dsStep2" data-step="2">예상 설계 배치도</a></li><li><a href="#dsStep3" data-step="3">전기 설계</a></li><li class="dsall"><a href="#dsArr" data-step="3" data-jump="dsArr" class="dsarr">어레이 설계도</a></li><li><a href="#dsStep4" data-step="4">설계 예상 내역서</a></li><li><a href="#dsStep5" data-step="5">설계 도서</a></li><li class="dsall"><a href="#p-design" data-step="all">전체 보기</a></li></ol>
     <div class="dstep" id="dsStep1">
       <h3><b>1</b>현장 위치</h3>
       <div id="dsSite"></div>
@@ -2253,7 +2253,7 @@ function arraySVG(I){ const G=dsGeo; if(!G||!G.rows?.length) return ''; const A=
   g+=`<text x="${pad}" y="${VH-6}" font-size="11" style="fill:var(--mute)">한 칸 = 모듈 1장 · 같은 색 = 같은 인버터 · 진하고 연한 색이 번갈아 바뀌는 곳이 스트링 경계 (${A.ser}장 직렬)</text>`;
   const kwp=n=>(n*E.modW/1000);
   const rows=A.per.map((c,k)=>`<tr><td><span style="display:inline-block;width:12px;height:12px;border-radius:2px;background:${ARR_COL[k%ARR_COL.length]};vertical-align:-1px"></span> 인버터 ${k+1}</td><td class="n">${c}개</td><td class="n">${won(c*A.ser)}장</td><td class="n">${kwp(c*A.ser).toFixed(1)}</td><td class="n">${(kwp(c*A.ser)/Math.max(E.invKw,1)).toFixed(2)}</td></tr>`).join('');
-  return `<h4 style="margin:16px 0 6px">어레이 설계도 (예비)</h4>
+  return `<h4 id="dsArr" style="margin:16px 0 6px;scroll-margin-top:12px">어레이 설계도 (예비)</h4>
    <figure class="dsfig"><svg viewBox="0 0 ${VW} ${VH.toFixed(0)}" role="img" aria-label="어레이 설계도: 인버터 ${A.nI}대, 스트링 ${A.nS}개, ${A.ser}장 직렬">${g}</svg>
    <figcaption>배치도의 모듈 ${won(A.cells.length)}장을 ${A.ser}장 직렬 스트링 ${won(A.nS)}개로 묶어 인버터 ${A.nI}대에 나눴습니다.${A.left?` <b style="color:var(--bad)">남는 모듈 ${A.left}장(회색)은 스트링을 채우지 못해 연결하지 않았습니다. 모듈 수를 ${won(A.nS*A.ser)}장 또는 ${won((A.nS+1)*A.ser)}장으로 맞추거나 직렬 장수를 바꾸세요.</b>`:''} 마우스를 올리면 인버터·스트링 번호가 보입니다.</figcaption></figure>
    <div class="scroll"><table class="stack"><thead><tr><th>인버터 (${won(E.invKw)}kW)</th><th class="n">스트링</th><th class="n">모듈</th><th class="n">DC kWp</th><th class="n">DC/AC</th></tr></thead><tbody>${rows}
@@ -3024,12 +3024,12 @@ function boqRerender(t){ const box=$('dsBoq'), focus=t&&document.activeElement==
 // 설계 단계를 한 번에 하나씩 보여 줌 (전체 보기도 가능), 내역서도 하위 탭으로 나눔
 const DS_STEPS=['1','2','3','4','5'];
 function dsStepSet(k,scroll){ const P=$('p-design'); if(!P) return; k=(k==='all'||DS_STEPS.includes(String(k)))?String(k):'1'; P.dataset.step=k; try{ localStorage.setItem('solar-dsstep',k); }catch{}
-  document.querySelectorAll('.dsflow a[data-step]').forEach(a=>a.toggleAttribute('aria-current',a.dataset.step===k)); document.querySelectorAll('.dsflow a[data-step]').forEach(a=>{ if(a.dataset.step===k) a.setAttribute('aria-current','step'); });
+  document.querySelectorAll('.dsflow a[data-step]').forEach(a=>a.toggleAttribute('aria-current',a.dataset.step===k)); document.querySelectorAll('.dsflow a[data-step]').forEach(a=>{ if(a.dataset.step===k&&!a.dataset.jump) a.setAttribute('aria-current','step'); });
   if(scroll){ const t=k==='all'?P:$('dsStep'+k); (document.querySelector('.dsflow')||t).scrollIntoView({block:'start',behavior:'smooth'}); }
   if(k==='2'||k==='all'){ try{ if(lastDI){ $('dsPlan').dataset.h=''; renderDesign(lastDI); } }catch{} } }
 function boqSecSet(k){ const B=$('dsBoq'); k=['1','2','3','4','all'].includes(String(k))?String(k):'1'; B.dataset.sec=k; try{ localStorage.setItem('solar-boqsec',k); }catch{}
   B.querySelectorAll('.boqtabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.sec===k))); }
-document.querySelector('.dsflow').addEventListener('click',e=>{ const a=e.target.closest('a[data-step]'); if(!a) return; e.preventDefault(); dsStepSet(a.dataset.step,true); });
+document.querySelector('.dsflow').addEventListener('click',e=>{ const a=e.target.closest('a[data-step]'); if(!a) return; e.preventDefault(); dsStepSet(a.dataset.step,!a.dataset.jump); if(a.dataset.jump) setTimeout(()=>$(a.dataset.jump)?.scrollIntoView({block:'start',behavior:'smooth'}),60); });
 document.querySelectorAll('#p-design .dstep').forEach((el,i)=>{ const n=document.createElement('div'); n.className='dsnav';
   const names=['현장 위치','예상 설계 배치도','전기 설계','설계 예상 내역서','설계 도서'];
   n.innerHTML=(i>0?`<button type="button" class="ghost" data-go-step="${i}">← ${i}. ${names[i-1]}</button>`:'<span></span>')+(i<4?`<button type="button" data-go-step="${i+2}">${i+2}. ${names[i+1]} →</button>`:'');
