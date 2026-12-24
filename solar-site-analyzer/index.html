@@ -66,11 +66,30 @@ button:disabled{opacity:.5;cursor:default}
 .dsflow li{counter-increment:ds}.dsflow a{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;background:var(--tealbg);color:var(--teal);font-weight:700;text-decoration:none;font-size:14px}
 .dsflow a::before{content:counter(ds);display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--sun);color:#1b1300;font-size:12px}
 .dstep{border-top:2px solid var(--rule);margin-top:26px;padding-top:6px}
+#p-design:not([data-step="all"]) .dstep{display:none}
+#p-design[data-step="1"] #dsStep1,#p-design[data-step="2"] #dsStep2,#p-design[data-step="3"] #dsStep3,#p-design[data-step="4"] #dsStep4,#p-design[data-step="5"] #dsStep5{display:block;border-top:0;margin-top:10px}
+.dsflow a[aria-current="step"]{background:var(--teal);color:light-dark(#fff,#0b1622)}
+.dsflow li.dsall{counter-increment:none}.dsflow li.dsall a::before{content:'≡'}
+.dsflow a small{font-weight:400;opacity:.85;font-size:12px}
+.dsnav{display:flex;justify-content:space-between;gap:8px;margin:22px 0 0;padding-top:12px;border-top:1px solid var(--rule)}
+#p-design[data-step="all"] .dsnav{display:none}
+.boqsum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:4px 0 12px;position:sticky;top:0;z-index:3;background:var(--bg);padding:6px 0}
+.boqsum>div{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;gap:2px}
+.boqsum span{font-size:12px;color:var(--mute)}.boqsum b{font-size:19px;font-variant-numeric:tabular-nums}.boqsum small{font-size:12px;color:var(--mute)}
+@media(max-width:700px){.boqsum{grid-template-columns:repeat(2,minmax(0,1fr));position:static}}
+.boqtabs{display:flex;flex-wrap:wrap;gap:0;border-bottom:2px solid var(--rule);margin:0 0 10px}
+.boqtabs button{background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;color:var(--mute);font-weight:700;padding:8px 14px;min-height:40px;border-radius:0}
+.boqtabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--teal)}
+#dsBoq:not([data-sec="all"]) .boqsec{display:none}
+#dsBoq[data-sec="1"] .boqsec[data-s="1"],#dsBoq[data-sec="2"] .boqsec[data-s="2"],#dsBoq[data-sec="3"] .boqsec[data-s="3"],#dsBoq[data-sec="4"] .boqsec[data-s="4"]{display:block}
 .dstep>h3{display:flex;align-items:center;gap:10px;font-size:20px}
 .dstep>h3 b{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--teal);color:light-dark(#fff,#0b1622);font-size:15px}
 .dssite{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
 @media(max-width:700px){.dssite{grid-template-columns:minmax(0,1fr)}}
-.dssite img{width:100%;border-radius:8px;display:block}
+.eqlist td:nth-child(2),.eqlist td:nth-child(6),.eqlist th{white-space:nowrap}
+.dssite{align-items:stretch}.dssite>*{min-width:0}
+.dssite .dsph{position:relative;min-height:240px}.dssite .dsph img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--panel);border-radius:8px;display:block}
+@media(max-width:700px){.dssite .dsph{min-height:0}.dssite .dsph img{position:static;height:auto}}
 .dssite .ph{border:2px dashed var(--rule);border-radius:8px;padding:22px;color:var(--mute);font-size:14px;text-align:center}
 .dsmaps{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .dsmaps a{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border:1px solid var(--teal);border-radius:8px;color:var(--teal);font-weight:600;text-decoration:none;font-size:14px}
@@ -573,7 +592,7 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
   </section>
   <section role="tabpanel" id="p-design">
     <div id="dsHead"></div>
-    <ol class="dsflow" aria-label="설계 순서"><li><a href="#dsStep1">현장 위치</a></li><li><a href="#dsStep2">예상 설계 배치도</a></li><li><a href="#dsStep3">전기 설계</a></li><li><a href="#dsStep4">설계 예상 내역서</a></li><li><a href="#dsStep5">설계 도서</a></li></ol>
+    <ol class="dsflow" aria-label="설계 순서"><li><a href="#dsStep1" data-step="1">현장 위치</a></li><li><a href="#dsStep2" data-step="2">예상 설계 배치도</a></li><li><a href="#dsStep3" data-step="3">전기 설계</a></li><li><a href="#dsStep4" data-step="4">설계 예상 내역서</a></li><li><a href="#dsStep5" data-step="5">설계 도서</a></li><li class="dsall"><a href="#p-design" data-step="all">전체 보기</a></li></ol>
     <div class="dstep" id="dsStep1">
       <h3><b>1</b>현장 위치</h3>
       <div id="dsSite"></div>
@@ -588,10 +607,11 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
       </div>
       <label class="done" style="margin-top:10px"><input type="checkbox" id="dsUse"> 설비 용량 계산에 이 배치 결과(㎡/kW)를 쓰기</label>
       <div class="seg dsv dsview" role="group" aria-label="배치도 보기" style="margin-top:12px"><button type="button" data-v="2d" aria-pressed="true">2D 평면도·측면도</button><button type="button" data-v="3d" aria-pressed="false">3D 입체</button></div>
-      <div class="dspick" id="dsPick"><span>점을 끌어서 옮기거나, 고른 뒤 배치도를 눌러 찍기:</span><label><input type="radio" name="dsPk" value="inv" checked> 인버터·전기실</label><label><input type="radio" name="dsPk" value="kep"> 한전 인입점</label>
+      <div class="dspick" id="dsPick"><span>점을 끌어서 옮기거나, 고른 뒤 배치도를 눌러 찍기:</span><label><input type="radio" name="dsPk" value="inv" checked> 인버터</label><label><input type="radio" name="dsPk" value="elr"> 전기실</label><label><input type="radio" name="dsPk" value="kep"> 한전 인입점</label>
         <label>케이블 경로 <select id="dsRoute"><option value="hv">가로 먼저 (직각)</option><option value="vh">세로 먼저 (직각)</option><option value="st">직선</option></select></label>
         <button type="button" class="ghost" id="dsPkReset">기본 위치로</button></div>
-      <div class="dspos" id="dsPos"><div><b>인버터·전기실</b> 서쪽에서 <input id="dsInvX" type="number" step="0.5" min="0" aria-label="인버터 가로 위치"> m · 북쪽에서 <input id="dsInvY" type="number" step="0.5" min="0" aria-label="인버터 세로 위치"> m</div>
+      <div class="dspos" id="dsPos"><div><b>인버터</b> 서쪽에서 <input id="dsInvX" type="number" step="0.5" min="0" aria-label="인버터 가로 위치"> m · 북쪽에서 <input id="dsInvY" type="number" step="0.5" min="0" aria-label="인버터 세로 위치"> m</div>
+        <div><b>전기실</b> 서쪽에서 <input id="dsElrX" type="number" step="0.5" min="0" aria-label="전기실 가로 위치"> m · 북쪽에서 <input id="dsElrY" type="number" step="0.5" min="0" aria-label="전기실 세로 위치"> m</div>
         <div><b>한전 인입점</b> 서쪽에서 <input id="dsKepX" type="number" step="0.5" min="0" aria-label="인입점 가로 위치"> m · 북쪽에서 <input id="dsKepY" type="number" step="0.5" min="0" aria-label="인입점 세로 위치"> m</div>
         <div class="note" id="dsPosNote"></div></div>
       <div id="dsPlan"></div>
@@ -658,6 +678,7 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
     </div>
   </section>
   <section role="tabpanel" id="p-equip">
+    <div id="eqList"></div>
     <div id="eqOut"></div>
     <h3 style="margin-top:22px">다른 제품 찾기 (AI 웹 검색)</h3>
     <p class="note">제조사나 모델명, 원하는 용량을 쓰면 AI가 데이터시트를 찾아 목록에 추가합니다. 예: LS일렉트릭 50kW 인버터, 한화큐셀 Q.TRON 지붕용</p>
@@ -2125,7 +2146,7 @@ const DESIGN = [
 let lastDI=null;
 // 1. 현장 위치
 function siteHTML(I){
-  const addr=$('addr').value.trim(), pv=$('preview'), img=pv && !pv.hidden && pv.src ? `<img src="${esc(pv.src)}" alt="현장 사진">` : `<div class="ph">왼쪽 '부지 정보'에 위성 지도나 현장 사진을 붙여넣으면 여기에도 나옵니다.</div>`;
+  const addr=$('addr').value.trim(), pv=$('preview'), img=pv && !pv.hidden && pv.src ? `<div class="dsph"><img src="${esc(pv.src)}" alt="현장 사진"></div>` : `<div class="ph">왼쪽 '부지 정보'에 위성 지도나 현장 사진을 붙여넣으면 여기에도 나옵니다.</div>`;
   const LANDN={land:'토지 (전·답·잡종지 등)',forest:'임야',farm:'농지',roof:'건물 지붕'};
   const rows=[['주소',addr||'(주소를 입력하세요)'],['지역',I.region],['부지 종류',LANDN[I.land]||$('land').selectedOptions?.[0]?.textContent||I.land],['면적',I.area?`${won(I.area)} ㎡ (${won(Math.round(I.area/3.3058))}평)`:'-'],['지형',I.roof?'지붕':({flat:'평탄',mild:'완경사',steep:'급경사'}[I.terrain]||I.terrain)],['위도·방위',`약 ${I.D.lat}° · 정남향 가정`],['예상 용량',`${won(I.cap)} kW`]];
   return `<div class="dssite"><div><table class="stack"><tbody>${rows.map(([k,v])=>`<tr><td style="width:7.5em;color:var(--mute)">${k}</td><td>${esc(String(v))}</td></tr>`).join('')}</tbody></table>
@@ -2178,8 +2199,9 @@ function dsGeomB(I,B){
   const st=dsGet(), r0=segs[0]||{x:sb,y:Hm/2,len:0};
   const inv = st.inv || {x:Math.min(Wm-0.5, r0.x+r0.len+2), y:Math.min(Hm-0.5, r0.y+D.proj/2)};
   const kep = st.kep || {x:r0.x+1, y:Math.min(Hm-0.3, r0.y+D.proj+sb*0.8)};
+  const elr = st.elr || {x:Math.min(Wm-0.5,inv.x+2), y:Math.max(0.5,Math.min(Hm-0.5, inv.y+(kep.y>inv.y?-1:1)*Math.max(10,Hm*0.2)))};
   const outline=(B.outline||[]).map(([x,y])=>[x*m,y*m]);
-  return {D,E,across,Wm,Hm,sb,room:false,perRow,nR:ys.length,placed,rows:segs,inv,kep,bnd:B,outline, maxMod:B.tables.length*D.rows};
+  return {D,E,across,Wm,Hm,sb,room:false,perRow,nR:ys.length,placed,rows:segs,inv,kep,elr,bnd:B,outline, maxMod:B.tables.length*D.rows};
 }
 function dsGeom(I){
   let B=null; try{ B=dwLast; }catch{}
@@ -2192,16 +2214,52 @@ function dsGeom(I){
   const placed=Math.min(E.nMod,nR*perRow), lastN=placed-(nR-1)*perRow;
   const rows=[]; for(let r=0;r<nR;r++){ const n=r===nR-1?lastN:perRow; rows.push({x:sb, y:Hm-sb-D.proj-r*D.pitch, len:Math.ceil(n/D.rows)*across, n}); }
   const st=dsGet();
-  const inv = st.inv || (room ? {x:Wm-sb-2.5, y:Hm-sb-2} : {x:Math.min(Wm-sb, sb+(rows[0]?.len||0)+1.5), y:Hm/2});
-  const kep = st.kep || {x:Wm-0.5, y:Math.max(0.5, Hm-sb-14)};
-  return {D,E,across,Wm,Hm,sb,room,perRow,nR,placed,rows,inv,kep};
+  const inv = st.inv || {x:Math.min(Wm-sb, sb+(rows[0]?.len||0)+1.5), y:Math.max(sb, Hm-sb-D.proj-(Math.max(nR,1)-1)*D.pitch/2)};
+  const elr = st.elr || {x:Wm-Math.max(sb,2)-1, y:Hm-Math.max(sb,2)};
+  const kep = st.kep || {x:Wm-0.5, y:Math.max(0.5, Hm*0.3)};
+  return {D,E,across,Wm,Hm,sb,room,perRow,nR,placed,rows,inv,kep,elr};
 }
 // 케이블 경로: 가로 먼저 / 세로 먼저 / 직선
 const dsRoute=()=>dsGet().route||'hv';
 function dsRouteD(a,b,X,Y){ const r=dsRoute(); return r==='st'?`M${X(a.x)} ${Y(a.y)}L${X(b.x)} ${Y(b.y)}` : r==='vh'?`M${X(a.x)} ${Y(a.y)}V${Y(b.y)}H${X(b.x)}` : `M${X(a.x)} ${Y(a.y)}H${X(b.x)}V${Y(b.y)}`; }
+function dsDistLab(a,e,k,X,Y){ const t=(p,q,txt,c)=>{ const r=dsRoute(), dx=Math.abs(X(q.x)-X(p.x)), dy=Math.abs(Y(q.y)-Y(p.y));
+    let x,y,anc='middle';
+    if(r==='st'){ x=(X(p.x)+X(q.x))/2+8; y=(Y(p.y)+Y(q.y))/2; anc='start'; }
+    else if(dx>=dy){ x=(X(p.x)+X(q.x))/2; y=(r==='vh'?Y(q.y):Y(p.y))-7; }
+    else { x=(r==='vh'?X(p.x):X(q.x))+8; y=(Y(p.y)+Y(q.y))/2+4; anc='start'; }
+    return `<text class="dsdl" x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="12.5" font-weight="700" text-anchor="${anc}" style="fill:${c};paint-order:stroke;stroke:var(--bg);stroke-width:4px">${txt}</text>`; };
+  return `<g id="dsDist">${t(a,e,`인버터↔전기실 ${dsRunLen(a,e).toFixed(0)}m`,'#7048e8')}${t(e,k,`전기실↔한전 ${dsRunLen(e,k).toFixed(0)}m`,'var(--sunk,#8a5a00)')}</g>`; }
 const dsRunLen=(a,b)=> (dsRoute()==='st'? Math.hypot(a.x-b.x,a.y-b.y) : Math.abs(a.x-b.x)+Math.abs(a.y-b.y)) + 10;
+// 모듈 한 장씩 칸으로 나눔 (열마다 남쪽부터, 열 안에서는 기둥 한 줄씩 단을 따라)
+function dsCells(G){ const D=G.D, out=[]; const rows=[...G.rows].sort((a,b)=>b.y-a.y||a.x-b.x);
+  for(const r of rows){ const cols=Math.max(1,Math.ceil(r.n/D.rows)), w=r.len/cols, h=D.proj/D.rows; let k=0;
+    for(let c=0;c<cols;c++) for(let t=D.rows-1;t>=0;t--){ if(k++>=r.n) break; out.push({x:r.x+c*w, y:r.y+t*h, w, h}); } }
+  return out; }
+// 어레이 구성: 같은 직렬 장수로 꽉 찬 스트링만 묶고, 인버터에 고르게 나눔
+function dsArray(G,I){ const D=I.D, E=I.eq, cells=dsCells(G), ser=Math.max(1,D.series), nS=Math.floor(cells.length/ser), nI=Math.max(1,E.nInv);
+  const base=Math.floor(nS/nI), ext=nS%nI, invOf=[], per=[]; let s=0;
+  for(let k=0;k<nI;k++){ const c=base+(k<ext?1:0); per.push(c); for(let j=0;j<c;j++) invOf[s++]=k; }
+  return {cells,ser,nS,nI,per,invOf,left:cells.length-nS*ser}; }
+const ARR_COL=['#1f77b4','#e8590c','#2b8a3e','#c92a2a','#7048e8','#a0522d','#d6336c','#5c940d','#0b7285','#e67700','#364fc7','#862e9c'];
+function arraySVG(I){ const G=dsGeo; if(!G||!G.rows?.length) return ''; const A=dsArray(G,I), D=I.D, E=I.eq;
+  const xs=A.cells.map(c=>c.x), ys=A.cells.map(c=>c.y), x0=Math.min(...xs), y0=Math.min(...ys), x1=Math.max(...A.cells.map(c=>c.x+c.w)), y1=Math.max(...A.cells.map(c=>c.y+c.h));
+  const VW=760, pad=30, sc=Math.min((VW-2*pad)/Math.max(x1-x0,1), 900/Math.max(y1-y0,1)), VH=(y1-y0)*sc+2*pad+16, X=m=>pad+(m-x0)*sc, Y=m=>pad+(m-y0)*sc;
+  let g='', lab=[];
+  A.cells.forEach((c,i)=>{ const st=Math.floor(i/A.ser), k=st<A.nS?A.invOf[st]:-1;
+    const fill=k<0?'var(--rule)':ARR_COL[k%ARR_COL.length], op=k<0?1:(st%2?.62:.95);
+    g+=`<rect x="${X(c.x).toFixed(1)}" y="${Y(c.y).toFixed(1)}" width="${Math.max(1,c.w*sc-0.6).toFixed(1)}" height="${Math.max(1,c.h*sc-0.6).toFixed(1)}" fill="${fill}" opacity="${op}"><title>${k<0?'미연결 모듈':`인버터 ${k+1} · 스트링 ${st+1} · ${i%A.ser+1}번째`}</title></rect>`;
+    if(k>=0 && (st===0||A.invOf[st-1]!==k) && i%A.ser===0) lab.push([X(c.x)+2,Y(c.y)-3,`INV-${k+1}`,ARR_COL[k%ARR_COL.length]]); });
+  lab.forEach(([x,y,t,c])=>g+=`<text x="${x}" y="${Math.max(12,y)}" font-size="11" font-weight="700" fill="${c}" style="paint-order:stroke;stroke:var(--bg);stroke-width:3px">${t}</text>`);
+  g+=`<text x="${pad}" y="${VH-6}" font-size="11" style="fill:var(--mute)">한 칸 = 모듈 1장 · 같은 색 = 같은 인버터 · 진하고 연한 색이 번갈아 바뀌는 곳이 스트링 경계 (${A.ser}장 직렬)</text>`;
+  const kwp=n=>(n*E.modW/1000);
+  const rows=A.per.map((c,k)=>`<tr><td><span style="display:inline-block;width:12px;height:12px;border-radius:2px;background:${ARR_COL[k%ARR_COL.length]};vertical-align:-1px"></span> 인버터 ${k+1}</td><td class="n">${c}개</td><td class="n">${won(c*A.ser)}장</td><td class="n">${kwp(c*A.ser).toFixed(1)}</td><td class="n">${(kwp(c*A.ser)/Math.max(E.invKw,1)).toFixed(2)}</td></tr>`).join('');
+  return `<h4 style="margin:16px 0 6px">어레이 설계도 (예비)</h4>
+   <figure class="dsfig"><svg viewBox="0 0 ${VW} ${VH.toFixed(0)}" role="img" aria-label="어레이 설계도: 인버터 ${A.nI}대, 스트링 ${A.nS}개, ${A.ser}장 직렬">${g}</svg>
+   <figcaption>배치도의 모듈 ${won(A.cells.length)}장을 ${A.ser}장 직렬 스트링 ${won(A.nS)}개로 묶어 인버터 ${A.nI}대에 나눴습니다.${A.left?` <b style="color:var(--bad)">남는 모듈 ${A.left}장(회색)은 스트링을 채우지 못해 연결하지 않았습니다. 모듈 수를 ${won(A.nS*A.ser)}장 또는 ${won((A.nS+1)*A.ser)}장으로 맞추거나 직렬 장수를 바꾸세요.</b>`:''} 마우스를 올리면 인버터·스트링 번호가 보입니다.</figcaption></figure>
+   <div class="scroll"><table class="stack"><thead><tr><th>인버터 (${won(E.invKw)}kW)</th><th class="n">스트링</th><th class="n">모듈</th><th class="n">DC kWp</th><th class="n">DC/AC</th></tr></thead><tbody>${rows}
+   <tr class="tot"><td>합계</td><td class="n">${won(A.nS)}개</td><td class="n">${won(A.nS*A.ser)}장</td><td class="n">${kwp(A.nS*A.ser).toFixed(1)}</td><td class="n">${(kwp(A.nS*A.ser)/Math.max(E.invKw*A.nI,1)).toFixed(2)}</td></tr></tbody></table></div>`; }
 function planSVG(I){
-  const G=dsGeo=dsGeom(I), {D,E,Wm,Hm,sb,room,perRow,nR,placed,rows,inv,kep}=G;
+  const G=dsGeo=dsGeom(I), {D,E,Wm,Hm,sb,room,perRow,nR,placed,rows,inv,kep,elr}=G;
   const pv=$('preview'), photo = pv && !pv.hidden && pv.src ? pv.src : '';
   // 지적도·도면 경계 배치면 캡처한 사진 전체를 그 비율 그대로 크게 깔고 그 위에 모듈을 놓음
   const B0=G.bnd&&G.bnd.src?G.bnd:null, m0=B0?B0.mpp:1;
@@ -2222,11 +2280,15 @@ function planSVG(I){
     g+=`<text x="${B.src?pad:X(0)}" y="${B.src?pad+4:Y(0)-8}" font-size="12" style="fill:var(--mute)">${G.bnd.cad?'지적도 필지 경계':'도면 경계선'} 기준 · 가로 약 ${Wm.toFixed(0)}m × 세로 ${Hm.toFixed(0)}m</text>`; }
   else { g+=`<rect x="${X(0)}" y="${Y(0)}" width="${Wm*sc}" height="${Hm*sc}" fill="none" style="stroke:var(--ink)" stroke-width="2" stroke-dasharray="${I.roof?'0':'8 5'}"/>`;
   g+=`<text x="${X(0)}" y="${Y(0)-8}" font-size="12" style="fill:var(--mute)">${I.roof?'지붕 외곽':'부지 경계'} 약 ${Wm.toFixed(0)}m × ${Hm.toFixed(0)}m (가정: 동서로 긴 직사각형)</text>`; }
-  for(const r of rows) g+=`<rect x="${X(r.x)}" y="${Y(r.y)}" width="${r.len*sc}" height="${Math.max(2,D.proj*sc)}" style="fill:var(--teal)" opacity=".85"/>`;
-  if(!I.roof && !G.bnd) g+=`<rect x="${X(Wm-sb-5)}" y="${Y(sb)}" width="${4*sc}" height="${Math.max(10,(Hm-2*sb-(room?5:0))*sc)}" style="fill:var(--rule)" opacity=".7"/><text x="${X(Wm-sb-3)}" y="${Y(sb)+14}" font-size="11" text-anchor="middle" style="fill:var(--mute)">관리 통로</text>`;
+  { const cells=dsCells(G); if(cells.length<=9000 && cells[0] && cells[0].w*sc>=2.2){ g+=`<g style="fill:var(--teal)" opacity=".9">`; for(const c of cells) g+=`<rect x="${X(c.x).toFixed(1)}" y="${Y(c.y).toFixed(1)}" width="${Math.max(1,c.w*sc-0.7).toFixed(1)}" height="${Math.max(1,c.h*sc-0.7).toFixed(1)}"/>`; g+='</g>'; }
+    else for(const r of rows) g+=`<rect x="${X(r.x)}" y="${Y(r.y)}" width="${r.len*sc}" height="${Math.max(2,D.proj*sc)}" style="fill:var(--teal)" opacity=".85"/>`;
+    // 열마다 모듈 수 표시
+    for(const r of rows) if(r.len*sc>40) g+=`<text x="${X(r.x)+2}" y="${Y(r.y)-2}" font-size="10" style="fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px">${r.n}장</text>`; }
+  // (관리 통로 표시는 뺌: 인버터·전기실·한전 인입 거리만 보여 줌)
   // 케이블 경로 (직각)
-  g+=`<path id="dsRun" d="${dsRouteD(inv,kep,X,Y)}" fill="none" style="stroke:var(--sun)" stroke-width="3" stroke-dasharray="6 4"/>`;
-  g+=mark(kep,'var(--sun)','한전 인입','kep')+mark(inv,'var(--teal)','인버터·전기실','inv');
+  g+=`<path id="dsRun" d="${dsRouteD(inv,elr,X,Y)}" fill="none" style="stroke:#7048e8" stroke-width="3" stroke-dasharray="6 4"/><path id="dsRun2" d="${dsRouteD(elr,kep,X,Y)}" fill="none" style="stroke:var(--sun)" stroke-width="3" stroke-dasharray="6 4"/>`;
+  g+=dsDistLab(inv,elr,kep,X,Y);
+  g+=mark(kep,'var(--sun)','한전 인입','kep')+mark(elr,'#7048e8','전기실','elr')+mark(inv,'var(--teal)','인버터','inv');
   g+=`<g transform="translate(${VW-30},${VH-34})"><line x1="0" y1="-18" x2="0" y2="10" style="stroke:var(--ink)" stroke-width="2"/><polygon points="-5,4 5,4 0,14" style="fill:var(--ink)"/><text x="0" y="26" font-size="12" text-anchor="middle" style="fill:var(--ink)">남</text></g>`;
   g+=`<text x="${X(0)}" y="${VH-8}" font-size="11" style="fill:var(--mute)">경계 이격 ${sb}m · ${D.port?'세로':'가로'} ${D.rows}단 · 1열 ${won(perRow)}장 · ${nR}열 · 열 간격 ${D.pitch.toFixed(1)}m</text>`;
   return `<figure class="dsfig"><svg class="pk" id="dsSvg" viewBox="0 0 ${VW} ${VH.toFixed(0)}" role="img" aria-label="예상 모듈 배치도 2D: ${nR}열, 모듈 ${won(placed)}장">${g}</svg>
@@ -2270,7 +2332,7 @@ function iso3D(I,G,short,photo){
     g+=`<polygon points="${[P(x0,yb,zb),P(x1,yb,zb),P(x1,yf,h0),P(x0,yf,h0)].map(T).join(' ')}" style="fill:var(--teal);stroke:var(--bg)" stroke-width=".8" opacity=".92"/>`;
   }
   const box=(p,col,t)=>{ const [a,b]=T(P(p.x,p.y,0)).split(','); const [c2,d2]=T(P(p.x,p.y,2.5)).split(','); return `<line x1="${a}" y1="${b}" x2="${c2}" y2="${d2}" style="stroke:${col}" stroke-width="5"/><circle cx="${c2}" cy="${d2}" r="6" fill="${col}"/><text x="${c2}" y="${d2-10}" font-size="12" font-weight="700" text-anchor="middle" style="fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px">${t}</text>`; };
-  g+=box(inv,'var(--teal)','인버터·전기실')+box(kep,'var(--sun)','한전 인입');
+  g+=box(inv,'var(--teal)','인버터')+box(G.elr||inv,'#7048e8','전기실')+box(kep,'var(--sun)','한전 인입');
   const [sx,sy]=T(P(Wm/2,Hm,0)).split(',');
   g+=`<text x="${sx}" y="${+sy+22}" font-size="12" text-anchor="middle" style="fill:var(--mute)">↓ 남쪽</text>`;
   return `<figure class="dsfig"><svg viewBox="0 0 ${VW} ${VH.toFixed(0)}" role="img" aria-label="예상 모듈 배치도 3D: ${rows.length}열, 경사 ${D.tilt}도">${g}</svg>
@@ -2320,7 +2382,7 @@ function boqItems(I){
   const sk=st.str||(I.roof?'al':'hdg'), kgkw=+$('dsKg').value||DS_STR[sk].kg, wt=Math.round(E.dcKw*kgkw);
   const area=Math.round(I.area>0?I.area:cap*I.perKw), clean=t=>{ t=(t||'').replace(/\s*\(.*$/,''); return /가정|직접 입력/.test(t)?'':t; };
   const mod=clean($('modSel').selectedOptions?.[0]?.textContent), inv=clean($('invSel').selectedOptions?.[0]?.textContent);
-  const central=E.invKw>=250, nStr=Math.max(1,Math.ceil(E.nMod/Math.max(I.D.series,1))), run=G?dsRunLen(G.inv,G.kep):30;
+  const central=E.invKw>=250, nStr=Math.max(1,Math.ceil(E.nMod/Math.max(I.D.series,1))), run=G?dsRunLen(G.elr||G.inv,G.kep):30;
   const L=[]; const add=(g,k,n,sp,q,u,up,cls)=>L.push({g,k,n,sp,q:Math.max(0,Math.round(q)),u,up0:Math.round(up),cls});
   add('기자재','mod','태양광 모듈',`${mod?mod+' · ':''}${won(E.modW)}W`,E.nMod,'장',A('module')/Math.max(E.nMod,1),'재료비');
   add('기자재','inv','인버터',`${inv?inv+' · ':''}${won(E.invKw)}kW`,E.nInv,'대',A('inverter')/Math.max(E.nInv,1),'재료비');
@@ -2346,7 +2408,7 @@ function boqItems(I){
   add('전기공사','eLab','전기 설치 공사','배선·결선·접지·시험 (인건비)',E.dcKw,'kW',Math.max(eAmt-eUsed,E.dcKw*30000)/Math.max(E.dcKw,1),'노무비');
   M.forEach(a=>add(...a));
   if(!I.roof) add('토목','civ','토목 공사','정지·배수·펜스',area,'㎡',A('civil')/Math.max(area,1),'노무비');
-  const KF=kepFee(cap,st); add('계통연계','grid','한전 부담금',`계통연계 · ${KF.low?'저압':'특고압'} ${KF.sup==='ug'?'지중':'공중'} · 한전 선로까지 ${won(KF.d)}m`,1,'식',A('grid'),'경비'); L[L.length-1].kf=KF;
+  const KF=kepFee(cap,st); add('계통연계','grid','한전 부담금',`계통연계 · ${KF.low?'저압':'특고압'} ${KF.sup==='ug'?'지중':'공중'} · 한전 선로까지 ${won(KF.d)}m`,1,'식',A('grid'),'한전 부담금'); L[L.length-1].kf=KF;
   // 설계·인허가: 예상 공사비의 설계 금액을 업무별로 나눔 (예시 배분, 실제 위탁 견적으로 고쳐 쓰기)
   const DES=I.roof ? [['desB','발전사업 허가','허가 서류 작성·접수 대행 (행정사)',10],['desS','구조 설계','건축물 하중·구조 안전 검토, 구조 확인서 (구조기술사)',22],['desE','전기 설계','단선도·배치도·케이블·계통연계 설계 (전기 설계사무소)',28],['desK','전기 공사 감리','시공 감리 (감리업체)',28],['desU','사용 전 검사·준공 서류','한국전기안전공사 검사 대응, 준공 도서',12]]
     : [['desM','측량','경계·현황 측량',8],['desD','개발행위허가','토목 설계·허가 서류 (토목 설계사무소·행정사)',20],['desB','발전사업 허가','허가 서류 작성·접수 대행 (행정사)',8],['desS','구조 설계','구조물 기초·풍하중 계산, 구조 계산서 (구조기술사)',10],['desE','전기 설계','단선도·배치도·케이블·계통연계 설계 (전기 설계사무소)',22],['desK','전기 공사 감리','시공 감리 (감리업체)',22],['desU','사용 전 검사·준공 서류','한국전기안전공사 검사 대응, 준공 도서',10]];
@@ -2358,9 +2420,9 @@ function boqItems(I){
 function boqHTML(I){
   const {L,C}=boqItems(I), st=dsGet(), f=v=>won(Math.round(v));
   const gm=st.boqGm??5, pf=st.boqPf??8, ct=st.boqCt??5;
-  const by=c=>L.filter(r=>r.cls===c).reduce((a,r)=>a+r.amt,0), mat=by('재료비'), lab=by('노무비'), exp=by('경비');
-  const direct=mat+lab+exp, gmA=direct*gm/100, pfA=(direct+gmA)*pf/100, ctA=(direct+gmA+pfA)*ct/100, tot=direct+gmA+pfA+ctA, vat=tot*0.1;
-  dsBoqRows=L; dsBoqSum={mat,lab,exp,direct,gm,gmA,pf,pfA,ct,ctA,tot,vat};
+  const by=c=>L.filter(r=>r.cls===c).reduce((a,r)=>a+r.amt,0), mat=by('재료비'), lab=by('노무비'), exp=by('경비'), kepA=by('한전 부담금');
+  const direct=mat+lab+exp+kepA, gmA=direct*gm/100, pfA=(direct+gmA)*pf/100, ctA=(direct+gmA+pfA)*ct/100, tot=direct+gmA+pfA+ctA, vat=tot*0.1;
+  dsBoqRows=L; dsBoqSum={mat,lab,exp,kepA,direct,gm,gmA,pf,pfA,ct,ctA,tot,vat};
   let g0='';
   const bIn=(r,mode,v,pre,post='')=>`<div class="boqb">${pre} <input class="boqB" data-k="${r.k}" data-m="${mode}" data-sp="${esc(r.sp0)}" type="text" inputmode="numeric" value="${won(Math.round(v))}" aria-label="${esc(r.n)} ${pre} 단가 기준 (원)">${post}</div>`;
   const hint=r=> r.k==='mod'&&I.eq.modW ? bIn(r,'wp',r.up/I.eq.modW,'Wp당')
@@ -2377,7 +2439,16 @@ function boqHTML(I){
       <td class="n"><input class="boqUp${r.edit?' ed':''}" data-k="${r.k}" type="text" inputmode="numeric" value="${won(Math.round(r.up))}" aria-label="${esc(r.n)} 단가 (원)"></td>
       <td class="boqh">${hint(r)}</td><td class="n">${r.own?`<s style="color:var(--mute)">${f(r.full)}</s><div class="note" style="margin:0">사업주 부담</div>`:`<b>${f(r.amt)}</b>`}</td><td class="c">${r.own?'별도':r.cls}</td></tr>`; }).join('');
   const pin=(id,v,l)=>`<input id="${id}" type="number" min="0" max="50" step="0.5" value="${v}" aria-label="${l}" style="width:5em;text-align:right">%`;
-  return `<div class="scroll"><table class="boqt"><thead><tr><th>품목 · 규격</th><th class="n">수량</th><th class="c">단위</th><th class="n">단가 (원)</th><th>단가 기준 (원)</th><th class="n">금액 (원)</th><th class="c">구분</th></tr></thead><tbody>${body}</tbody></table></div>
+  const kwD=Math.max(I.eq.dcKw,1), ownA=L.filter(r=>r.own).reduce((a,r)=>a+r.full,0);
+  const SEC=[['1','내역서'],['2','원가 계산'],['3','공사비 비교표'],['4','자재 리스트·원가 비율']];
+  return `<div class="boqsum" role="status">
+      <div><span>직접 공사원가</span><b>${eok(direct)}</b><small>kW당 ${won(Math.round(direct/kwD))}원</small></div>
+      <div><span>견적 금액 (VAT 별도)</span><b>${eok(tot)}</b><small>kW당 ${won(Math.round(tot/kwD))}원</small></div>
+      <div><span>회사 몫</span><b>${eok(tot-direct)}</b><small>${direct?((tot-direct)/direct*100).toFixed(1):0}% (관리비·이윤·예비비)</small></div>
+      <div><span>예상 공사비 대비</span><b>${tot>=C.total?'+':'−'}${eok(Math.abs(tot-C.total))}</b><small>${C.total?((tot-C.total)/C.total*100).toFixed(1):0}%${ownA?` · 사업주 부담 ${eok(ownA)} 제외`:''}</small></div>
+    </div>
+    <div class="boqtabs" role="tablist" aria-label="내역서 보기">${SEC.map(([k,n])=>`<button type="button" role="tab" data-sec="${k}">${n}</button>`).join('')}<button type="button" role="tab" data-sec="all">모두 펼치기</button></div>
+    <div class="boqsec" data-s="1"><div class="scroll"><table class="boqt"><thead><tr><th>품목 · 규격</th><th class="n">수량</th><th class="c">단위</th><th class="n">단가 (원)</th><th>단가 기준 (원)</th><th class="n">금액 (원)</th><th class="c">구분</th></tr></thead><tbody>${body}</tbody></table></div>
     <details style="margin:10px 0 0"><summary><b>한전 부담금 계산 단가표</b> (표준시설부담금)</summary>
       <table class="boqt" style="max-width:640px;margin-top:6px"><thead><tr><th>항목</th><th class="n">공중</th><th class="n">지중</th><th class="c">단위</th></tr></thead>
       <tbody>${KEP_STD.map(([k,n,,,u])=>`<tr><td>${n}</td>${['oh','ug'].map(sp=>{ const ov=kepOv()[k+'_'+sp]!=null; return `<td class="n"><input class="kepStd${ov?' ed':''}" data-b="${k}_${sp}" type="text" inputmode="numeric" value="${won(kepV(k,sp))}" aria-label="${n} ${sp==='ug'?'지중':'공중'}" style="width:7.5em;text-align:right;min-height:32px;padding:2px 8px${ov?';border-color:var(--teal);font-weight:700':''}"></td>`; }).join('')}<td class="c">${u}</td></tr>`).join('')}</tbody></table>
@@ -2387,9 +2458,9 @@ function boqHTML(I){
       <table class="stack" style="margin-top:6px"><thead><tr><th>케이블</th><th class="n">m당 단가 (원)</th></tr></thead><tbody>${CAB_STD.map(([n])=>{ const k=cabBasis(n), ov=cabOv()[k]>0; return `<tr><td>${n}</td><td class="n"><input class="cabStd${ov?' ed':''}" data-b="${esc(k)}" type="text" inputmode="numeric" value="${won(BOQ_CAB(n))}" aria-label="${n} m당 단가" style="width:8em;text-align:right;min-height:32px;padding:2px 8px${ov?';border-color:var(--teal);font-weight:700':''}"></td></tr>`; }).join('')}</tbody></table>
       <div class="prjbar" style="margin:6px 0 0"><button type="button" class="ghost" id="cabStdReset" style="min-height:32px;padding:2px 10px">케이블 기준 단가 처음 값으로</button></div>
       <p class="note">구리 시세와 제조사·물량에 따라 크게 바뀌는 예시 값입니다. 전선 업체 견적을 받으면 이 표의 m당 단가를 고치세요. 고친 기준 단가는 모든 프로젝트에 공통으로 저장되고, 같은 규격 케이블 줄에 바로 반영됩니다. 케이블 길이는 전기 설계의 거리 계산(여유 10%)에서 나옵니다.</p></details>
-    <h4 style="margin:16px 0 6px">원가 계산</h4>
+    </div><div class="boqsec" data-s="2"><h4 style="margin:16px 0 6px">원가 계산</h4>
     <table class="stack"><tbody>
-     <tr><td>재료비</td><td class="n">${f(mat)}</td></tr><tr><td>노무비</td><td class="n">${f(lab)}</td></tr><tr><td>경비 (한전 부담금·인허가·설계·감리)</td><td class="n">${f(exp)}</td></tr>
+     <tr><td>재료비</td><td class="n">${f(mat)}</td></tr><tr><td>노무비</td><td class="n">${f(lab)}</td></tr><tr><td>경비 (인허가·설계·감리)</td><td class="n">${f(exp)}</td></tr><tr><td>한전 부담금${L.some(r=>r.k==='grid'&&r.own)?' (사업주 부담, 제외)':''}</td><td class="n">${f(kepA)}</td></tr>
      <tr class="tot"><td>직접 공사원가</td><td class="n">${f(direct)}</td></tr>
      <tr><td>일반관리비 ${pin('boqGm',gm,'일반관리비율')} (직접원가 기준)</td><td class="n">${f(gmA)}</td></tr>
      <tr><td>이윤 ${pin('boqPf',pf,'이윤율')} (직접원가+일반관리비 기준)</td><td class="n">${f(pfA)}</td></tr>
@@ -2399,7 +2470,7 @@ function boqHTML(I){
      <tr class="tot"><td>총액 (VAT 포함)</td><td class="n">${f(tot+vat)}</td></tr>
      <tr><td style="color:var(--mute)">참고: 예상 공사비 탭 금액 ${C.manual?'(내역서·직접 입력 금액)':'(자동)'}</td><td class="n" style="color:var(--mute)">${f(C.total)} (${tot>=C.total?'+':''}${((tot-C.total)/C.total*100).toFixed(1)}%)</td></tr>
     </tbody></table>
-    ${(()=>{ // 예상 공사비 ↔ 실행 내역(직접원가) ↔ 견적서 비교
+    </div><div class="boqsec" data-s="3">${(()=>{ // 예상 공사비 ↔ 실행 내역(직접원가) ↔ 견적서 비교
       const CA=k=>C.items.filter(x=>[].concat(k).includes(x.k)).reduce((a,x)=>a+x.amt,0), G=g=>L.filter(r=>r.g===g).reduce((a,r)=>a+r.amt,0);
       const gE=G('전기공사'), gM=G('모니터링 공사'), mSh=(gE+gM)?gM/(gE+gM):0;
       const R=[['기자재',CA(['module','inverter','struct','structRoof']),G('기자재')],['전기공사',CA('elec')*(1-mSh),gE],['모니터링 공사',CA('elec')*mSh,gM],['토목',CA('civil'),G('토목')],
@@ -2415,27 +2486,29 @@ function boqHTML(I){
       ${row('kW당',C.total/kw,direct/kw,tot/kw)}
       </tbody></table></div>
       <p class="note" style="margin:6px 0 0">① 예상 공사비 탭의 kW당 단가로 낸 금액(예상 공사비에는 모니터링이 전기공사에 묶여 있어 내역서 비율로 나눠 표시) · ② 이 내역서의 직접 공사원가(실제로 들어갈 돈) · ③ ②에 일반관리비·이윤·예비비를 더한 견적 금액. ③과 ②의 차이 <b>${f(tot-direct)}원</b>(${direct?((tot-direct)/direct*100).toFixed(1):0}%)이 회사 몫입니다.${own?` 사업주 부담 ${f(own)}원은 ②·③에서 뺐습니다.`:''}</p>`; })()}
-    ${(()=>{ // 자재 리스트 + 원가 구성 비율 (내역서 품목을 그대로 풀어서)
-      const cat=r=> r.cls!=='재료비' ? (r.cls==='노무비'?'노무비 (설치·시공)':'경비 (한전·인허가·설계·감리)')
+    </div><div class="boqsec" data-s="4">${(()=>{ // 자재 리스트 + 원가 구성 비율 (내역서 품목을 그대로 풀어서)
+      const cat=r=> r.cls!=='재료비' ? (r.cls==='노무비'?'노무비 (설치·시공)':r.cls==='한전 부담금'?'한전 부담금':'경비 (인허가·설계·감리)')
         : r.k==='mod'?'모듈' : r.k==='inv'?'인버터' : r.k==='str'?'구조물' : r.g==='모니터링 공사'?'모니터링 자재' : r.k.startsWith('cab')?'전선·케이블' : '수배전반·접속반';
       const M=L.filter(r=>r.cls==='재료비'&&!r.own), mT=M.reduce((a,r)=>a+r.amt,0), pc=(v,t)=>t?(v/t*100).toFixed(1)+'%':'—';
-      const C0=['모듈','인버터','구조물','전선·케이블','수배전반·접속반','모니터링 자재','노무비 (설치·시공)','경비 (한전·인허가·설계·감리)'];
+      const kp=L.filter(r=>r.cls==='한전 부담금'&&!r.own).reduce((a,r)=>a+r.amt,0), base=direct-kp, tq=direct?tot*base/direct:0;
+      const C0=['모듈','인버터','구조물','전선·케이블','수배전반·접속반','모니터링 자재','노무비 (설치·시공)','경비 (인허가·설계·감리)'];
       const CS=C0.map(c=>[c,L.filter(r=>!r.own&&cat(r)===c).reduce((a,r)=>a+r.amt,0)]).filter(x=>x[1]>0);
       const bar=v=>`<span class="matbar"><i style="width:${Math.min(100,v*100).toFixed(1)}%"></i></span>`;
       return `<h4 style="margin:18px 0 6px">자재 리스트 <span class="note" style="font-weight:400">(내역서 재료비 품목, VAT 별도)</span></h4>
-      <div class="scroll"><table class="boqt"><thead><tr><th class="c">No.</th><th>자재</th><th>규격</th><th class="n">수량</th><th class="c">단위</th><th class="n">단가 (원)</th><th class="n">금액 (원)</th><th class="n">재료비 중</th><th class="n">직접원가 중</th></tr></thead><tbody>
-      ${M.map((r,i)=>`<tr><td class="c">${i+1}</td><td><b>${esc(r.n)}</b><div class="note" style="margin:0">${cat(r)}</div></td><td class="boqs">${esc(r.sp)}</td><td class="n">${won(r.q)}</td><td class="c">${r.u}</td><td class="n">${f(r.up)}</td><td class="n"><b>${f(r.amt)}</b></td><td class="n">${pc(r.amt,mT)}</td><td class="n">${pc(r.amt,direct)}</td></tr>`).join('')}
-      <tr class="boqg"><td colspan="6">자재 합계 (재료비)</td><td class="n">${f(mT)}</td><td class="n">100%</td><td class="n">${pc(mT,direct)}</td></tr>
+      <div class="scroll"><table class="boqt"><thead><tr><th class="c">No.</th><th>자재</th><th>규격</th><th class="n">수량</th><th class="c">단위</th><th class="n">단가 (원)</th><th class="n">금액 (원)</th><th class="n">재료비 중</th><th class="n">공사원가 중</th></tr></thead><tbody>
+      ${M.map((r,i)=>`<tr><td class="c">${i+1}</td><td><b>${esc(r.n)}</b><div class="note" style="margin:0">${cat(r)}</div></td><td class="boqs">${esc(r.sp)}</td><td class="n">${won(r.q)}</td><td class="c">${r.u}</td><td class="n">${f(r.up)}</td><td class="n"><b>${f(r.amt)}</b></td><td class="n">${pc(r.amt,mT)}</td><td class="n">${pc(r.amt,base)}</td></tr>`).join('')}
+      <tr class="boqg"><td colspan="6">자재 합계 (재료비)</td><td class="n">${f(mT)}</td><td class="n">100%</td><td class="n">${pc(mT,base)}</td></tr>
       </tbody></table></div>
-      <h4 style="margin:18px 0 6px">원가 구성 비율</h4>
-      <div class="scroll"><table class="boqt"><thead><tr><th>구분</th><th class="n">금액 (원)</th><th class="n">직접원가 중</th><th style="min-width:9em">비율</th><th class="n">견적 금액 중</th><th class="n">kW당 (원)</th></tr></thead><tbody>
-      ${CS.map(([c,v])=>`<tr><td>${c}</td><td class="n">${f(v)}</td><td class="n"><b>${pc(v,direct)}</b></td><td>${bar(direct?v/direct:0)}</td><td class="n">${pc(v,tot)}</td><td class="n">${f(v/Math.max(I.eq.dcKw,1))}</td></tr>`).join('')}
-      <tr class="boqg"><td>직접 공사원가</td><td class="n">${f(direct)}</td><td class="n">100%</td><td></td><td class="n">${pc(direct,tot)}</td><td class="n">${f(direct/Math.max(I.eq.dcKw,1))}</td></tr>
-      <tr><td>일반관리비·이윤·예비비</td><td class="n">${f(tot-direct)}</td><td class="n">—</td><td></td><td class="n">${pc(tot-direct,tot)}</td><td class="n">${f((tot-direct)/Math.max(I.eq.dcKw,1))}</td></tr>
-      <tr class="boqg"><td>견적 금액 (VAT 별도)</td><td class="n">${f(tot)}</td><td class="n">—</td><td></td><td class="n">100%</td><td class="n">${f(tot/Math.max(I.eq.dcKw,1))}</td></tr>
+      <h4 style="margin:18px 0 6px">원가 구성 비율 <span class="note" style="font-weight:400">(한전 부담금 제외)</span></h4>
+      <div class="scroll"><table class="boqt"><thead><tr><th>구분</th><th class="n">금액 (원)</th><th class="n">공사원가 중</th><th style="min-width:9em">비율</th><th class="n">견적 금액 중</th><th class="n">kW당 (원)</th></tr></thead><tbody>
+      ${CS.map(([c,v])=>`<tr><td>${c}</td><td class="n">${f(v)}</td><td class="n"><b>${pc(v,base)}</b></td><td>${bar(base?v/base:0)}</td><td class="n">${pc(v,tq)}</td><td class="n">${f(v/Math.max(I.eq.dcKw,1))}</td></tr>`).join('')}
+      <tr class="boqg"><td>공사원가 (한전 부담금 제외)</td><td class="n">${f(base)}</td><td class="n">100%</td><td></td><td class="n">${pc(base,tq)}</td><td class="n">${f(base/Math.max(I.eq.dcKw,1))}</td></tr>
+      <tr><td>일반관리비·이윤·예비비</td><td class="n">${f(tq-base)}</td><td class="n">—</td><td></td><td class="n">${pc(tq-base,tq)}</td><td class="n">${f((tq-base)/Math.max(I.eq.dcKw,1))}</td></tr>
+      <tr class="boqg"><td>견적 금액 (VAT 별도, 한전 부담금 제외)</td><td class="n">${f(tq)}</td><td class="n">—</td><td></td><td class="n">100%</td><td class="n">${f(tq/Math.max(I.eq.dcKw,1))}</td></tr>
       </tbody></table></div>
+      ${kp?`<p class="note" style="margin:6px 0 0">한전 부담금 ${f(kp)}원(일반관리비·이윤·예비비 몫 포함 ${f(tot-tq)}원)은 한전에 그대로 내는 돈이라 이 표에서 뺐습니다. 견적서 전체 금액에는 그대로 들어 있습니다.</p>`:''}
       <div class="prjbar" style="margin:8px 0 0"><button type="button" class="ghost" id="matCsv">자재 리스트·원가 비율 CSV(엑셀) 받기</button></div>`; })()}
-    <p class="note">수량은 배치도·전기 설계에서 자동으로 나옵니다(케이블은 여유 10% 포함). 처음 단가는 예상 공사비 탭 kW당 단가를 나눈 예시값이라, 견적을 받으면 단가 칸을 고치세요. 고친 단가는 굵게 표시되고 이 프로젝트에 저장됩니다. 품목 이름과 규격(제조사·모델 등)도 눌러서 고칠 수 있고, 견적서에 그대로 들어갑니다. <button type="button" class="ghost" id="boqReset" style="min-height:32px;padding:2px 10px">단가 처음 값으로</button> <button type="button" class="ghost" id="boqTxReset" style="min-height:32px;padding:2px 10px">품목·규격 처음 값으로</button></p>`;
+    </div><p class="note">수량은 배치도·전기 설계에서 자동으로 나옵니다(케이블은 여유 10% 포함). 처음 단가는 예상 공사비 탭 kW당 단가를 나눈 예시값이라, 견적을 받으면 단가 칸을 고치세요. 고친 단가는 굵게 표시되고 이 프로젝트에 저장됩니다. 품목 이름과 규격(제조사·모델 등)도 눌러서 고칠 수 있고, 견적서에 그대로 들어갑니다. <button type="button" class="ghost" id="boqReset" style="min-height:32px;padding:2px 10px">단가 처음 값으로</button> <button type="button" class="ghost" id="boqTxReset" style="min-height:32px;padding:2px 10px">품목·규격 처음 값으로</button></p>`;
 }
 let dsBoqSum={};
 // 견적서: 설계 예상 내역서 원가 → 고객용 견적서
@@ -2521,7 +2594,7 @@ function qtLoad(){ const q=qtVals(), co=coGet();
   for(const k of ['name','ceo','biz','tel','addr','lic']) set('co'+k[0].toUpperCase()+k.slice(1),co[k]); }
 function cableHTML(I){
   const G=dsGeo; if(!G||!G.rows.length) return '<p class="note">배치가 없어 계산할 수 없습니다.</p>';
-  const {D,E,rows,inv,kep}=G, lv=I.cap<100;
+  const {D,E,rows,inv,kep}=G, elr=G.elr||inv, lv=I.cap<100, d1=dsRunLen(inv,elr);
   const vmp=D.voc*0.82, vstr=vmp*D.series, imp=E.modW/vmp;
   // 스트링: 열별 평균 거리(직각 경로) + 여유 5m
   const central = E.invKw>=250;
@@ -2534,12 +2607,12 @@ function cableHTML(I){
   nS=Math.max(nS,1); const avgL=sumL/nS;
   if(!central){ // 스트링 인버터는 각 열 끝(동쪽)에 분산 설치, AC로 전기실까지
     const perInvRows = E.nInv/Math.max(rows.length,1);
-    rows.forEach(r=>{ const L=Math.abs(r.x+r.len-ix)+Math.abs(r.y+D.proj/2-iy)+5; acSum+=L*perInvRows; acMax=Math.max(acMax,L); }); }
+    rows.forEach(r=>{ const L=Math.abs(r.x+r.len-elr.x)+Math.abs(r.y+D.proj/2-elr.y)+5; acSum+=L*perInvRows; acMax=Math.max(acMax,L); }); }
   const dcC=pickCb(imp, maxL, vstr, true);
   const acI=E.invKw*1000/(Math.sqrt(3)*380*0.98);
-  const acAvg = central ? 10 : acSum/Math.max(E.nInv,1);
-  const acC=pickCb(acI, central?10:acMax, 380, false);
-  const run=dsRunLen(inv,kep);
+  const acAvg = central ? d1 : acSum/Math.max(E.nInv,1);
+  const acC=pickCb(acI, central?d1:acMax, 380, false);
+  const run=dsRunLen(elr,kep);
   let feed, feedRow;
   if(lv){ const Itot=E.acKw*1000/(Math.sqrt(3)*380*0.98); feed=pickCb(Itot, run, 380, false);
     feedRow=['저압 간선','배전반 → 한전 인입',1,run,Itot,`F-CV ${feed.a}㎟ × 4C`,feed.vd,run]; }
@@ -2547,7 +2620,7 @@ function cableHTML(I){
     feedRow=['특고압 인입','수배전반 → 한전 인입',1,run,Ihv,'CNCV-W 60㎟ × 3C (최소 규격 가정)',feed.vd,run]; }
   const list=[
     ['DC 스트링',central?'모듈 열 → 인버터(전기실)':'모듈 → 열 끝 인버터',nS,avgL,imp,`PV 전용 ${dcC.a}㎟ (+/−)`,dcC.vd,sumL*2],
-    ['AC 인버터 출력',(central?'인버터':'열 끝 인버터')+' → 전기실 '+(lv?'배전반':'저압반·변압기'),E.nInv,acAvg,acI,`F-CV ${acC.a}㎟ × 4C`,acC.vd,central?E.nInv*10:acSum],
+    ['AC 인버터 출력',(central?'인버터':'열 끝 인버터')+' → 전기실 '+(lv?'배전반':'저압반·변압기'),E.nInv,acAvg,acI,`F-CV ${acC.a}㎟ × 4C`,acC.vd,central?E.nInv*d1:acSum],
     feedRow,
     ['통신 (RS485)','인버터 → 수집 장치(RTU)',1,central?E.nInv*3+5:acMax,0,'STP 2P 차폐',0,central?E.nInv*3+5:acSum*1.05],
     ['접지','구조물 열 연결 → 접지극',1,rows.reduce((a,r)=>a+r.len,0)+run,0,'GV 16㎟ 이상 (설계 확정)',0,rows.reduce((a,r)=>a+r.len,0)+run],
@@ -2557,7 +2630,7 @@ function cableHTML(I){
    ${list.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="n">${won(r[2])}</td><td class="n">${r[3].toFixed(0)} m</td><td class="n">${r[4]?r[4].toFixed(1)+' A':'-'}</td><td>${esc(r[5])}</td><td class="n">${r[6]?r[6].toFixed(2)+'%':'-'}</td><td class="n">${won(Math.round(r[7]))} m</td></tr>`).join('')}
    </tbody></table>
    <table class="stack" style="margin-top:10px"><thead><tr><th>케이블 물량 합계</th><th class="n">길이 (여유 10% 포함)</th></tr></thead><tbody>${Object.entries(sum).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${won(Math.ceil(v*1.1/10)*10)} m</td></tr>`).join('')}</tbody></table>
-   <p class="note">인버터·전기실 ${G.inv?'':''}↔ 한전 인입 직각 거리 약 ${run.toFixed(0)}m (배치도에서 점을 옮기면 바뀝니다). ${central?'중앙형 인버터: 접속반을 거쳐 전기실로 모입니다.':'스트링 인버터: 각 열 끝에 나눠 달고 AC로 전기실까지 보냅니다.'} 스트링 최장 ${maxL.toFixed(0)}m. 전압강하는 간이식(DC 35.6·L·I/1000A, 3상 30.8·L·I/1000A)으로 DC 2%·AC 3% 이내가 되도록 골랐고, 허용전류는 개략값입니다. ${dcC.over||(lv&&feed.over)?'<b style="color:var(--bad)">최대 규격으로도 전압강하 기준을 넘습니다. 인버터 위치를 어레이 가까이 옮기세요.</b> ':''}전기 실시설계에서 포설 방법·보정계수로 확정합니다.</p>`;
+   <p class="note">인버터 ↔ 전기실 약 ${d1.toFixed(0)}m, 전기실 ↔ 한전 인입 약 ${run.toFixed(0)}m (여유 10m 포함, 배치도에서 점을 옮기면 바뀝니다). ${central?'중앙형 인버터: 접속반을 거쳐 전기실로 모입니다.':'스트링 인버터: 각 열 끝에 나눠 달고 AC로 전기실까지 보냅니다.'} 스트링 최장 ${maxL.toFixed(0)}m. 전압강하는 간이식(DC 35.6·L·I/1000A, 3상 30.8·L·I/1000A)으로 DC 2%·AC 3% 이내가 되도록 골랐고, 허용전류는 개략값입니다. ${dcC.over||(lv&&feed.over)?'<b style="color:var(--bad)">최대 규격으로도 전압강하 기준을 넘습니다. 인버터 위치를 어레이 가까이 옮기세요.</b> ':''}전기 실시설계에서 포설 방법·보정계수로 확정합니다.</p>`;
 }
 function renderDesign(I){
   const D=I.D, E=I.eq;
@@ -2580,7 +2653,7 @@ function renderDesign(I){
     <tr class="tot"><td>kW당 필요 면적</td><td class="n">${D.perKw.toFixed(1)} ㎡</td><td>부대 면적 ${(D.margin*100).toFixed(0)}% 포함 (도로·경계 이격·전기실)</td></tr>
     <tr><td>현재 용량 계산에 쓰는 값</td><td class="n">${cur.toFixed(1)} ㎡</td><td>${D.use?'이 배치 결과 사용':'기본 가정 사용 (위 체크하면 배치 결과로 바뀜)'}</td></tr>
    </tbody></table>`;
-  const elec = sldSVG(I) + `<h4 style="margin:16px 0 6px">스트링 구성 (예비)</h4>
+  const elec = sldSVG(I) + arraySVG(I) + `<h4 style="margin:16px 0 6px">스트링 구성 (예비)</h4>
    <table class="stack"><thead><tr><th>항목</th><th class="n">값</th><th>근거</th></tr></thead><tbody>
     <tr><td>최저 기온 Voc</td><td class="n">${D.vocCold.toFixed(1)} V</td><td>Voc ${D.voc}V, ${D.tmin}℃ 기준</td></tr>
     <tr><td>최대 직렬 장수</td><td class="n">${D.series}장</td><td>인버터 최대 입력 ${D.vmax}V ÷ 최저 기온 Voc</td></tr>
@@ -2593,7 +2666,7 @@ function renderDesign(I){
   if(!$('dsKg').value) $('dsKg').placeholder=DS_STR[sk].kg; if(!$('dsWonKg').value) $('dsWonKg').placeholder=DS_STR[sk].won;
   for (const [id,h] of [['dsSite',site],['dsPlan',plan],['dsElec',elec],['dsStrOut',strHTML(I)],['dsCable',cableHTML(I)],['dsBoq',boqHTML(I)]]){ const el=$(id); if(el.dataset.h!==h){ el.innerHTML=h; el.dataset.h=h; } }
 
-  lastDI=I; renderDesignDocs(); try{ dsPosSync(); }catch{} try{ qtRender(); exRender(); }catch(e){ console.warn('qt',e); }
+  lastDI=I; renderDesignDocs(); try{ dsPosSync(); }catch{} try{ qtRender(); exRender(); }catch(e){ console.warn('qt',e); } try{ eqListRender(); }catch(e){ console.warn('eqList',e); }
 }
 // 전기 설계 스펙 라인: 왼쪽 부지 정보의 모듈·인버터 칸과 같은 값을 보여주고, 여기서 바꾸면 그쪽도 바뀜
 function dsSpecSync(I){
@@ -2898,14 +2971,14 @@ $('boqApply').addEventListener('click',()=>{
 $('boqUnapply').addEventListener('click',()=>{ $('kwCost').value=''; $('kwCost').dispatchEvent(new Event('input',{bubbles:true})); $('kwCost').dispatchEvent(new Event('change',{bubbles:true})); $('boqApplyMsg').textContent='예상 공사비를 자동 계산으로 되돌렸습니다. 내역서에서 고친 단가는 그대로 남아 있습니다.'; });
 $('dsBoq').addEventListener('click',async e=>{ if(e.target.id!=='matCsv'||!dsBoqRows.length) return;
   const q=v=>`"${String(v).replace(/"/g,'""')}"`, S=dsBoqSum, R=Math.round, M=dsBoqRows.filter(r=>r.cls==='재료비'&&!r.own), mT=M.reduce((a,r)=>a+r.amt,0), P=(v,t)=>t?(v/t*100).toFixed(1)+'%':'';
-  const lines=[['자재 리스트'],['No.','공종','자재','규격','수량','단위','단가(원)','금액(원)','재료비 중','직접원가 중'],...M.map((r,i)=>[i+1,r.g,r.n,r.sp,r.q,r.u,R(r.up),R(r.amt),P(r.amt,mT),P(r.amt,S.direct)]),['','','자재 합계','','','','',R(mT),'100%',P(mT,S.direct)],[],
-    ['원가 구성 비율'],['구분','금액(원)','직접원가 중','견적 금액 중'],...[...document.querySelectorAll('#dsBoq h4')].filter(h=>/원가 구성 비율/.test(h.textContent)).flatMap(h=>[...h.nextElementSibling.querySelectorAll('tbody tr')].map(tr=>{ const c=[...tr.cells].map(td=>td.textContent.trim()); return [c[0],c[1].replace(/,/g,''),c[2],c[4]]; }))];
+  const lines=[['자재 리스트'],['No.','공종','자재','규격','수량','단위','단가(원)','금액(원)','재료비 중','공사원가 중'],...M.map((r,i)=>[i+1,r.g,r.n,r.sp,r.q,r.u,R(r.up),R(r.amt),P(r.amt,mT),P(r.amt,S.direct-(S.kepA||0))]),['','','자재 합계','','','','',R(mT),'100%',P(mT,S.direct-(S.kepA||0))],[],
+    ['원가 구성 비율 (한전 부담금 제외)'],['구분','금액(원)','공사원가 중','견적 금액 중'],...[...document.querySelectorAll('#dsBoq h4')].filter(h=>/원가 구성 비율/.test(h.textContent)).flatMap(h=>[...h.nextElementSibling.querySelectorAll('tbody tr')].map(tr=>{ const c=[...tr.cells].map(td=>td.textContent.trim()); return [c[0],c[1].replace(/,/g,''),c[2],c[4]]; }))];
   const name=($('addr').value.trim()||'현장').replace(/[\\/:*?"<>|]/g,' ').slice(0,40);
   try{ await downloads.save({filename:`자재리스트_원가비율_${name}.csv`, data:'\ufeff'+lines.map(l=>l.map(q).join(',')).join('\n')}); }catch(err){ console.warn(err); } });
 $('boqCsv').addEventListener('click',async()=>{
   if(!dsBoqRows.length) return; const q=v=>`"${String(v).replace(/"/g,'""')}"`, S=dsBoqSum, R=Math.round;
   const lines=[['공종','품목','규격·근거','수량','단위','단가(원)','금액(원)','구분'],...dsBoqRows.map(r=>[r.g,r.n,r.sp,r.q,r.u,R(r.up),R(r.amt),r.cls]),[],
-    ['','재료비','','','','',R(S.mat)],['','노무비','','','','',R(S.lab)],['','경비','','','','',R(S.exp)],['','직접 공사원가','','','','',R(S.direct)],
+    ['','재료비','','','','',R(S.mat)],['','노무비','','','','',R(S.lab)],['','경비 (인허가·설계·감리)','','','','',R(S.exp)],['','한전 부담금','','','','',R(S.kepA||0)],['','직접 공사원가','','','','',R(S.direct)],
     ['','일반관리비 '+S.gm+'%','','','','',R(S.gmA)],['','이윤 '+S.pf+'%','','','','',R(S.pfA)],['','예비비 '+S.ct+'%','','','','',R(S.ctA)],
     ['','공사 금액(VAT 별도)','','','','',R(S.tot)],['','부가가치세 10%','','','','',R(S.vat)],['','총액(VAT 포함)','','','','',R(S.tot+S.vat)]];
   const name=($('addr').value.trim()||'현장').replace(/[\\/:*?"<>|]/g,' ').slice(0,40);
@@ -2929,6 +3002,18 @@ $('dsBoq').addEventListener('change',e=>{ const t=e.target;
   else return;
   if(lastDI){ boqRerender(t); } });
 // 내역서를 고치면 원가·비교표·견적서가 입력하는 동안 바로 바뀜 (다시 그린 뒤 입력 칸과 커서, 펼친 표를 그대로 둠)
+// 기자재 탭: 설계 예상 내역서의 자재를 모듈 → 인버터 → 수배전반 순으로 정리
+function eqListRender(){ const el=$('eqList'); if(!el) return; const R=(dsBoqRows||[]).filter(r=>r.cls==='재료비');
+  if(!R.length){ const h='<p class="note">설계 및 내역서 탭을 한 번 열면 기자재 리스트가 여기에 나옵니다.</p>'; if(el.dataset.h!==h){ el.innerHTML=h; el.dataset.h=h; } return; }
+  const ord=r=> r.k==='mod'?0 : r.k==='inv'?1 : r.k==='pnl'?2 : r.k==='jb'?3 : r.k==='str'?4 : /^cab/.test(r.k)?(r.g==='모니터링 공사'?7:5) : r.k==='rtu'?8 : r.k==='sens'?9 : 6;
+  const grp=r=> ['모듈','인버터','수배전반','접속반','구조물','전선·케이블','기타','통신 케이블','모니터링','모니터링'][ord(r)];
+  const L=[...R].sort((a,b)=>ord(a)-ord(b)), tot=L.reduce((a,r)=>a+r.amt,0), f=v=>won(Math.round(v));
+  const h=`<h3 style="margin:0 0 6px">기자재 리스트 <span class="note" style="font-weight:400">(설계 예상 내역서 기준 · 자동 반영)</span></h3>
+   <div class="scroll"><table class="stack eqlist"><thead><tr><th class="n">No.</th><th>구분</th><th>품목</th><th>규격</th><th class="n">수량</th><th>단위</th><th class="n">단가 (원)</th><th class="n">금액 (원)</th><th class="n">비중</th></tr></thead><tbody>
+   ${L.map((r,i)=>`<tr${r.own?' style="color:var(--mute)"':''}><td class="n">${i+1}</td><td>${grp(r)}</td><td><b>${esc(r.n)}</b></td><td>${esc(r.sp||'')}</td><td class="n">${won(r.q)}</td><td>${esc(r.u)}</td><td class="n">${f(r.up)}</td><td class="n">${r.own?'<s>'+f(r.full)+'</s> 사업주 부담':f(r.amt)}</td><td class="n">${tot&&!r.own?(r.amt/tot*100).toFixed(1)+'%':'—'}</td></tr>`).join('')}
+   <tr class="tot"><td></td><td colspan="6">기자재 합계 (VAT 별도)</td><td class="n">${f(tot)}</td><td class="n">100%</td></tr></tbody></table></div>
+   <p class="note" style="margin:4px 0 18px">수량·단가는 설계 및 내역서 탭(4. 설계 예상 내역서)에서 고치면 여기에도 바로 바뀝니다. 발주 전 제조사 견적으로 확인하세요.</p>`;
+  if(el.dataset.h!==h){ el.innerHTML=h; el.dataset.h=h; } }
 function boqRerender(t){ const box=$('dsBoq'), focus=t&&document.activeElement===t;
   const sel=t? (t.id?'#'+t.id : '.'+[...t.classList].find(c=>/^(boqUp|boqB|boqTx|cabStd|kepStd|kepDist|kepSup|boqOwn)$/.test(c))+['k','m','f','b'].filter(x=>t.dataset[x]!=null).map(x=>`[data-${x}="${CSS.escape(t.dataset[x])}"]`).join('')) : null;
   const fromEnd=focus&&t.selectionStart!=null? t.value.length-t.selectionStart : 0, open=[...box.querySelectorAll('details')].map(d=>d.open), sy=window.scrollY;
@@ -2936,6 +3021,23 @@ function boqRerender(t){ const box=$('dsBoq'), focus=t&&document.activeElement==
   box.querySelectorAll('details').forEach((d,i)=>{ if(open[i]) d.open=true; });
   if(focus&&sel){ const n=box.querySelector(sel); if(n){ n.focus({preventScroll:true}); try{ const k=Math.max(0,n.value.length-fromEnd); n.setSelectionRange(k,k); }catch{} } }
   window.scrollTo(0,sy); }
+// 설계 단계를 한 번에 하나씩 보여 줌 (전체 보기도 가능), 내역서도 하위 탭으로 나눔
+const DS_STEPS=['1','2','3','4','5'];
+function dsStepSet(k,scroll){ const P=$('p-design'); if(!P) return; k=(k==='all'||DS_STEPS.includes(String(k)))?String(k):'1'; P.dataset.step=k; try{ localStorage.setItem('solar-dsstep',k); }catch{}
+  document.querySelectorAll('.dsflow a[data-step]').forEach(a=>a.toggleAttribute('aria-current',a.dataset.step===k)); document.querySelectorAll('.dsflow a[data-step]').forEach(a=>{ if(a.dataset.step===k) a.setAttribute('aria-current','step'); });
+  if(scroll){ const t=k==='all'?P:$('dsStep'+k); (document.querySelector('.dsflow')||t).scrollIntoView({block:'start',behavior:'smooth'}); }
+  if(k==='2'||k==='all'){ try{ if(lastDI){ $('dsPlan').dataset.h=''; renderDesign(lastDI); } }catch{} } }
+function boqSecSet(k){ const B=$('dsBoq'); k=['1','2','3','4','all'].includes(String(k))?String(k):'1'; B.dataset.sec=k; try{ localStorage.setItem('solar-boqsec',k); }catch{}
+  B.querySelectorAll('.boqtabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.sec===k))); }
+document.querySelector('.dsflow').addEventListener('click',e=>{ const a=e.target.closest('a[data-step]'); if(!a) return; e.preventDefault(); dsStepSet(a.dataset.step,true); });
+document.querySelectorAll('#p-design .dstep').forEach((el,i)=>{ const n=document.createElement('div'); n.className='dsnav';
+  const names=['현장 위치','예상 설계 배치도','전기 설계','설계 예상 내역서','설계 도서'];
+  n.innerHTML=(i>0?`<button type="button" class="ghost" data-go-step="${i}">← ${i}. ${names[i-1]}</button>`:'<span></span>')+(i<4?`<button type="button" data-go-step="${i+2}">${i+2}. ${names[i+1]} →</button>`:'');
+  el.appendChild(n); });
+$('p-design').addEventListener('click',e=>{ const b=e.target.closest('[data-go-step]'); if(b) dsStepSet(b.dataset.goStep,true); });
+$('dsBoq').addEventListener('click',e=>{ const b=e.target.closest('.boqtabs button[data-sec]'); if(b) boqSecSet(b.dataset.sec); });
+new MutationObserver(()=>{ const B=$('dsBoq'); if(B.querySelector('.boqtabs')) B.querySelectorAll('.boqtabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.sec===(B.dataset.sec||'1')))); }).observe($('dsBoq'),{childList:true});
+{ let k='1',q='1'; try{ k=localStorage.getItem('solar-dsstep')||'1'; q=localStorage.getItem('solar-boqsec')||'1'; }catch{} dsStepSet(k); boqSecSet(q); }
 let boqLiveT=0;
 $('dsBoq').addEventListener('input',e=>{ const t=e.target; if(!t.matches('input.boqUp,input.boqB,input.boqTx,input.cabStd,input.kepStd,input.kepDist,#boqGm,#boqPf,#boqCt')) return;
   clearTimeout(boqLiveT); boqLiveT=setTimeout(()=>{ if(document.contains(t)) t.dispatchEvent(new Event('change',{bubbles:true})); },350); });
@@ -2957,7 +3059,7 @@ function dwRestore(){ const st=dsGet(); dwMode=st.dwMode||'pink'; dwModeUI(); tr
 document.querySelectorAll('.dsview button').forEach(b=>b.addEventListener('click',()=>{ dsView=b.dataset.v; document.querySelectorAll('.dsview button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); $('dsPick').hidden = dsView!=='2d'; dsRe(); }));
 document.querySelectorAll('#dsStr button').forEach(b=>b.addEventListener('click',()=>{ dsSet('str',b.dataset.s); $('dsKg').value=''; $('dsWonKg').value=''; dsRe(); }));
 for (const id of ['dsKg','dsWonKg']) $(id).addEventListener('input',dsRe);
-$('dsPkReset').addEventListener('click',()=>{ dsSet('inv',null); dsSet('kep',null); dsRe(); });
+$('dsPkReset').addEventListener('click',()=>{ dsSet('inv',null); dsSet('elr',null); dsSet('kep',null); dsRe(); });
 // 점 끌어서 옮기기
 let dsDrag=null, dsDragged=false;
 const dsPt=(svg,e)=>{ const r=svg.getBoundingClientRect(), {px,py,sc,VW}=dsGeo.svg, f=VW/r.width;
@@ -2969,14 +3071,15 @@ $('dsPlan').addEventListener('pointermove',e=>{ if(!dsDrag) return; const p=dsPt
   const q={x:Math.max(0,Math.min(dsGeo.Wm,dsDrag.o.x+p.x-dsDrag.p0.x)), y:Math.max(0,Math.min(dsGeo.Hm,dsDrag.o.y+p.y-dsDrag.p0.y))};
   const dx=(q.x-dsDrag.o.x)*sc, dy=(q.y-dsDrag.o.y)*sc; if(Math.abs(dx)+Math.abs(dy)>2) dsDragged=true;
   dsDrag.g.setAttribute('transform',`translate(${dx} ${dy})`); dsDrag.q=q;
-  const a=dsDrag.k==='inv'?q:dsGeo.inv, b=dsDrag.k==='kep'?q:dsGeo.kep, X=m=>px+m*sc, Y=m=>py+m*sc;
-  $('dsRun')?.setAttribute('d',dsRouteD(a,b,X,Y)); $('dsPosNote').textContent=`케이블 경로 약 ${dsRunLen(a,b).toFixed(0)}m (여유 10m 포함)`; });
+  const a=dsDrag.k==='inv'?q:dsGeo.inv, e2=dsDrag.k==='elr'?q:(dsGeo.elr||dsGeo.inv), b=dsDrag.k==='kep'?q:dsGeo.kep, X=m=>px+m*sc, Y=m=>py+m*sc;
+  $('dsRun')?.setAttribute('d',dsRouteD(a,e2,X,Y)); $('dsRun2')?.setAttribute('d',dsRouteD(e2,b,X,Y)); const dd=$('dsDist'); if(dd) dd.outerHTML=dsDistLab(a,e2,b,X,Y);
+  $('dsPosNote').textContent=`인버터↔전기실 약 ${dsRunLen(a,e2).toFixed(0)}m · 전기실↔한전 인입 약 ${dsRunLen(e2,b).toFixed(0)}m (여유 10m 포함)`; });
 const dsDrop=()=>{ if(!dsDrag) return; const d=dsDrag; dsDrag=null; if(dsDragged&&d.q){ dsSet(d.k,{x:+d.q.x.toFixed(1),y:+d.q.y.toFixed(1)}); dsRe(); } };
 $('dsPlan').addEventListener('pointerup',dsDrop); $('dsPlan').addEventListener('pointercancel',dsDrop);
 // 숫자로 위치 넣기
-function dsPosSync(){ const G=dsGeo; if(!G) return; for(const [k,a] of [['inv','Inv'],['kep','Kep']]){ for(const c of ['x','y']){ const el=$('ds'+a+c.toUpperCase()); if(document.activeElement!==el) el.value=(+G[k][c]).toFixed(1); el.max=(c==='x'?G.Wm:G.Hm).toFixed(1); } }
-  $('dsPosNote').textContent=`부지 가로 ${G.Wm.toFixed(0)}m × 세로 ${G.Hm.toFixed(0)}m · 케이블 경로 약 ${dsRunLen(G.inv,G.kep).toFixed(0)}m (여유 10m 포함)`; $('dsRoute').value=dsRoute(); }
-for(const [k,a] of [['inv','Inv'],['kep','Kep']]) for(const c of ['X','Y']) $('ds'+a+c).addEventListener('change',()=>{ if(!dsGeo) return;
+function dsPosSync(){ const G=dsGeo; if(!G) return; if(!G.elr) G.elr={...G.inv}; for(const [k,a] of [['inv','Inv'],['elr','Elr'],['kep','Kep']]){ for(const c of ['x','y']){ const el=$('ds'+a+c.toUpperCase()); if(document.activeElement!==el) el.value=(+G[k][c]).toFixed(1); el.max=(c==='x'?G.Wm:G.Hm).toFixed(1); } }
+  $('dsPosNote').textContent=`인버터↔전기실 약 ${dsRunLen(G.inv,G.elr).toFixed(0)}m · 전기실↔한전 인입 약 ${dsRunLen(G.elr,G.kep).toFixed(0)}m (여유 10m 포함)`; $('dsRoute').value=dsRoute(); }
+for(const [k,a] of [['inv','Inv'],['elr','Elr'],['kep','Kep']]) for(const c of ['X','Y']) $('ds'+a+c).addEventListener('change',()=>{ if(!dsGeo) return;
   const p={...dsGeo[k]}, v=+$('ds'+a+c).value; if(!isFinite(v)) return; p[c.toLowerCase()]=Math.max(0,Math.min(c==='X'?dsGeo.Wm:dsGeo.Hm,v)); dsSet(k,p); dsRe(); });
 $('dsRoute').addEventListener('change',()=>{ dsSet('route',$('dsRoute').value); dsRe(); });
 $('dsPlan').addEventListener('click',e=>{
