@@ -2233,7 +2233,10 @@ const dsRunLen=(a,b)=> (dsRoute()==='st'? Math.hypot(a.x-b.x,a.y-b.y) : Math.abs
 // 모듈 한 장씩 칸으로 나눔 (열마다 남쪽부터, 열 안에서는 기둥 한 줄씩 단을 따라)
 function dsCells(G){ const D=G.D, out=[]; const rows=[...G.rows].sort((a,b)=>b.y-a.y||a.x-b.x);
   for(const r of rows){ const cols=Math.max(1,Math.ceil(r.n/D.rows)), w=r.len/cols, h=D.proj/D.rows; let k=0;
-    for(let c=0;c<cols;c++) for(let t=D.rows-1;t>=0;t--){ if(k++>=r.n) break; out.push({x:r.x+c*w, y:r.y+t*h, w, h}); } }
+    const rc=[]; for(let c=0;c<cols;c++) for(let t=D.rows-1;t>=0;t--){ if(k++>=r.n) break; rc.push({x:r.x+c*w, y:r.y+t*h, w, h, t, c}); }
+    // 스트링 방향: 가로(기본) = 한 단을 따라 동서로 이어 감, 세로 = 열마다 위아래 단을 오가며 이어 감
+    if((dsGet().strDir||'h')==='h') rc.sort((a,b)=>b.t-a.t||a.c-b.c);
+    out.push(...rc); }
   return out; }
 // 어레이 구성: 같은 직렬 장수로 꽉 찬 스트링만 묶고, 인버터에 고르게 나눔
 function dsArray(G,I){ const D=I.D, E=I.eq, cells=dsCells(G), ser=Math.max(1,D.series), nS=Math.floor(cells.length/ser), nI=Math.max(1,E.nInv);
@@ -2250,10 +2253,11 @@ function arraySVG(I){ const G=dsGeo; if(!G||!G.rows?.length) return ''; const A=
     g+=`<rect x="${X(c.x).toFixed(1)}" y="${Y(c.y).toFixed(1)}" width="${Math.max(1,c.w*sc-0.6).toFixed(1)}" height="${Math.max(1,c.h*sc-0.6).toFixed(1)}" fill="${fill}" opacity="${op}"><title>${k<0?'미연결 모듈':`인버터 ${k+1} · 스트링 ${st+1} · ${i%A.ser+1}번째`}</title></rect>`;
     if(k>=0 && (st===0||A.invOf[st-1]!==k) && i%A.ser===0) lab.push([X(c.x)+2,Y(c.y)-3,`INV-${k+1}`,ARR_COL[k%ARR_COL.length]]); });
   lab.forEach(([x,y,t,c])=>g+=`<text x="${x}" y="${Math.max(12,y)}" font-size="11" font-weight="700" fill="${c}" style="paint-order:stroke;stroke:var(--bg);stroke-width:3px">${t}</text>`);
-  g+=`<text x="${pad}" y="${VH-6}" font-size="11" style="fill:var(--mute)">한 칸 = 모듈 1장 · 같은 색 = 같은 인버터 · 진하고 연한 색이 번갈아 바뀌는 곳이 스트링 경계 (${A.ser}장 직렬)</text>`;
+  g+=`<text x="${pad}" y="${VH-6}" font-size="11" style="fill:var(--mute)">한 칸 = 모듈 1장 · 같은 색 = 같은 인버터 · 진하고 연한 색이 번갈아 바뀌는 곳이 스트링 경계 (${A.ser}장 직렬, ${(dsGet().strDir||'h')==='h'?'가로: 한 단을 따라 동서로':'세로: 위아래 단을 오가며'})</text>`;
   const kwp=n=>(n*E.modW/1000);
   const rows=A.per.map((c,k)=>`<tr><td><span style="display:inline-block;width:12px;height:12px;border-radius:2px;background:${ARR_COL[k%ARR_COL.length]};vertical-align:-1px"></span> 인버터 ${k+1}</td><td class="n">${c}개</td><td class="n">${won(c*A.ser)}장</td><td class="n">${kwp(c*A.ser).toFixed(1)}</td><td class="n">${(kwp(c*A.ser)/Math.max(E.invKw,1)).toFixed(2)}</td></tr>`).join('');
   return `<h4 id="dsArr" style="margin:16px 0 6px;scroll-margin-top:12px">어레이 설계도 (예비)</h4>
+   <div class="seg dsv arrdir" role="group" aria-label="스트링 방향" style="margin:0 0 8px"><button type="button" data-d="h" aria-pressed="${(dsGet().strDir||'h')==='h'}">가로 스트링 (기본)</button><button type="button" data-d="v" aria-pressed="${dsGet().strDir==='v'}">세로 스트링</button></div>
    <figure class="dsfig"><svg viewBox="0 0 ${VW} ${VH.toFixed(0)}" role="img" aria-label="어레이 설계도: 인버터 ${A.nI}대, 스트링 ${A.nS}개, ${A.ser}장 직렬">${g}</svg>
    <figcaption>배치도의 모듈 ${won(A.cells.length)}장을 ${A.ser}장 직렬 스트링 ${won(A.nS)}개로 묶어 인버터 ${A.nI}대에 나눴습니다.${A.left?` <b style="color:var(--bad)">남는 모듈 ${A.left}장(회색)은 스트링을 채우지 못해 연결하지 않았습니다. 모듈 수를 ${won(A.nS*A.ser)}장 또는 ${won((A.nS+1)*A.ser)}장으로 맞추거나 직렬 장수를 바꾸세요.</b>`:''} 마우스를 올리면 인버터·스트링 번호가 보입니다.</figcaption></figure>
    <div class="scroll"><table class="stack"><thead><tr><th>인버터 (${won(E.invKw)}kW)</th><th class="n">스트링</th><th class="n">모듈</th><th class="n">DC kWp</th><th class="n">DC/AC</th></tr></thead><tbody>${rows}
@@ -3038,6 +3042,7 @@ $('p-design').addEventListener('click',e=>{ const b=e.target.closest('[data-go-s
 $('dsBoq').addEventListener('click',e=>{ const b=e.target.closest('.boqtabs button[data-sec]'); if(b) boqSecSet(b.dataset.sec); });
 new MutationObserver(()=>{ const B=$('dsBoq'); if(B.querySelector('.boqtabs')) B.querySelectorAll('.boqtabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.sec===(B.dataset.sec||'1')))); }).observe($('dsBoq'),{childList:true});
 { let k='1',q='1'; try{ k=localStorage.getItem('solar-dsstep')||'1'; q=localStorage.getItem('solar-boqsec')||'1'; }catch{} dsStepSet(k); boqSecSet(q); }
+$('dsElec').addEventListener('click',e=>{ const b=e.target.closest('.arrdir button[data-d]'); if(!b) return; dsSet('strDir',b.dataset.d); $('dsElec').dataset.h=''; dsRe(); });
 let boqLiveT=0;
 $('dsBoq').addEventListener('input',e=>{ const t=e.target; if(!t.matches('input.boqUp,input.boqB,input.boqTx,input.cabStd,input.kepStd,input.kepDist,#boqGm,#boqPf,#boqCt')) return;
   clearTimeout(boqLiveT); boqLiveT=setTimeout(()=>{ if(document.contains(t)) t.dispatchEvent(new Event('change',{bubbles:true})); },350); });
