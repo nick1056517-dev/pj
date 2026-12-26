@@ -4,27 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>태양광 발전사업 홈페이지</title>
-<meta name="claude:search" content="태양광 발전소 장기계약(고정가격계약) 경쟁입찰 지원과 사업성 컨설팅, 인허가 일정 관리, 시공, O&amp;M·모니터링까지 이어지는 서비스를 소개하는 기업 홈페이지 초안입니다. 발전소 종류·용량·모듈 탄소 등급·입찰가격을 넣으면 예상 평가 점수와 20년 고정 수입을 바로 진단하고, 입찰 마감까지 남은 날짜, 준비 서류, 진행 단계, 자주 묻는 질문과 상담 신청 양식을 보여 줍니다. 입찰 준비 지원·컨설팅 랜딩 페이지입니다.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<meta name="description" content="태양광의 모든 것 — 부지·건물 태양광 사업성 검토와 장기계약 입찰 컨설팅. 10년 이상 EPC 현장 경험으로 무료 상담부터 함께합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
   --bg:light-dark(#ffffff,#0b1622);--ink:light-dark(#0f1c2b,#e9eef4);--mute:light-dark(#4d5c6c,#9fb0c1);
   --sky:light-dark(#e3f0fb,#10263a);--navy:#12345a;--deep:#0c2744;--sun:#ffb81c;--sunk:light-dark(#8a5a00,#ffcf5c);
-  --rule:light-dark(#dbe3ea,#22364a);--card:light-dark(#f3f7fb,#112032);--red:light-dark(#b23a2a,#ff8a7a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  --rule:light-dark(#dbe3ea,#22364a);--card:light-dark(#f3f7fb,#112032)}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px;scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:break-word}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:break-word}
 a{color:inherit}
-h1,h2,h3{line-height:1.15;margin:0;font-weight:900;letter-spacing:-.01em}
-h2{font-size:clamp(28px,3.6vw,40px)}
+h1,h2,h3{line-height:1.2;margin:0;font-weight:900;letter-spacing:-.01em}
+h2{font-size:clamp(26px,3.4vw,38px)}
 h3{font-size:19px;font-weight:700}
 p{margin:0}
-.band{padding-block:clamp(40px,6vw,88px);padding-inline:max(5vw,16px)}
-.in{max-width:1240px;margin:auto}
-.lead{color:var(--mute);max-width:62ch;margin-top:12px;font-size:17px}
+ul{margin:10px 0 0;padding-left:20px}li{margin:4px 0}
+.band{padding-block:clamp(44px,6vw,88px);padding-inline:max(5vw,16px)}
+.band.alt{background:var(--sky)}
+.in{max-width:1180px;margin:auto}
+.lead{color:var(--mute);max-width:64ch;margin-top:12px;font-size:17px}
 .note{font-size:13px;color:var(--mute)}
 .btn{font:inherit;font-weight:700;min-height:48px;padding:12px 22px;border-radius:10px;border:2px solid var(--navy);background:var(--navy);color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 .btn.sun{background:var(--sun);border-color:var(--sun);color:#1b1300}
@@ -32,564 +33,219 @@ p{margin:0}
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 input,select,textarea{font:inherit;font-size:16px;width:100%;padding:11px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);min-height:46px}
 label{display:block;font-size:14px;font-weight:500;margin:0 0 6px}
-
 nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule)}
 nav .in{display:flex;align-items:center;gap:20px;padding:10px max(5vw,16px);max-width:none}
 .logo{display:flex;align-items:center;gap:8px;font-weight:900;font-size:19px;text-decoration:none;white-space:nowrap}
-nav .links{display:flex;gap:18px;margin-left:auto}
+nav .links{display:flex;gap:20px;margin-left:auto}
 nav .links a{text-decoration:none;font-weight:500;white-space:nowrap;padding:10px 0}
-nav .btn{min-height:42px;padding:8px 16px}
-@media(max-width:900px){nav .links{display:none}nav .btn{margin-left:auto}}
-
-/* 첫 화면: 왼쪽 메시지, 오른쪽 진단기 */
-.hero{background:var(--deep);color:#fff;padding-bottom:clamp(40px,6vw,80px)}
-.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,4vw,56px);align-items:start}
-.hero h1{font-size:clamp(34px,4.4vw,52px)}
+nav .links a:hover{color:var(--sunk)}
+@media(max-width:860px){nav .links{display:none}nav .btn{margin-left:auto}}
+.hero{background:linear-gradient(160deg,#0c2744,#12345a 60%,#1b4a7a);color:#fff}
+.hero .in{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:48px;align-items:center}
+@media(max-width:900px){.hero .in{grid-template-columns:minmax(0,1fr)}}
+.hero .tag{display:inline-block;color:var(--sun);font-weight:700;letter-spacing:.04em;margin-bottom:14px}
+.hero h1{font-size:clamp(36px,5.4vw,60px)}
 .hero h1 em{font-style:normal;color:var(--sun)}
-.hero .lead{color:#c4d3e3}
-.dday{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 22px}
-.dday b{font-size:15px;background:var(--sun);color:#1b1300;padding:6px 12px;border-radius:8px;font-weight:900}
-.dday span{color:#c4d3e3;font-size:15px}
-.hero .cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
-.hfacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:32px;padding-top:20px;border-top:1px solid #2f5279}
-.hfacts b{display:block;font-size:clamp(22px,2.4vw,28px);font-weight:900;color:var(--sun)}
-.hfacts span{font-size:13px;color:#c4d3e3}
-.diag{background:#0f2d4d;border:1px solid #2f5279;border-radius:18px;padding:clamp(18px,2.4vw,28px)}
-.diag h2{font-size:22px;margin-bottom:4px}
-.diag .form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:16px}
-.diag .full{grid-column:1/-1}
-.diag input,.diag select{background:var(--deep);color:#fff;border-color:#2f5279}
-.diag label{color:#dbe6f1}
-.seg{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--sun);border-radius:10px;overflow:hidden}
-.seg button{font:inherit;font-weight:700;border:0;background:transparent;color:#fff;min-height:44px;cursor:pointer}
-.seg button[aria-pressed=true]{background:var(--sun);color:#1b1300}
-.res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin-top:18px;background:#2f5279;border-radius:12px;overflow:hidden}
-.res div{background:var(--deep);padding:14px}
-.res b{display:block;font-size:clamp(20px,2.2vw,26px);font-weight:900;color:var(--sun);line-height:1.15}
-.res span{font-size:13px;color:#c4d3e3}
-.meter{margin-top:14px}
-.meter .row{display:grid;grid-template-columns:70px minmax(0,1fr) 54px;gap:10px;align-items:center;font-size:13px;color:#c4d3e3;margin:6px 0}
-.meter .tr{height:12px;background:#2f5279;border-radius:6px;overflow:hidden}
-.meter .tr i{display:block;height:100%;background:var(--sun)}
-.meter .row b{color:#fff;text-align:right;font-variant-numeric:tabular-nums}
-.tip{margin-top:12px;font-size:14px;background:#12395f;border-radius:10px;padding:10px 12px;color:#e9eef4}
-.diag .note{color:#9fb6cc;margin-top:10px}
-@media(max-width:920px){.hero .in{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:480px){.res{grid-template-columns:minmax(0,1fr)}.diag .form{grid-template-columns:minmax(0,1fr)}}
-
-/* 대상 고객 */
-.who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:30px}
-.card{background:var(--card);border-radius:16px;padding:26px}
-.card .tag{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--sun);color:#1b1300;margin-bottom:12px}
+.hero .lead{color:#c9d7e6}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+.hero .facts{display:grid;gap:12px}
+.hero .facts div{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:16px 18px}
+.hero .facts b{display:block;font-size:18px;color:#fff}.hero .facts span{color:#b9c9da;font-size:14px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:28px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:28px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:28px}
+@media(max-width:900px){.grid3,.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.grid2,.grid3,.grid4{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:16px;padding:22px 24px}
+.alt .card{background:var(--bg)}
+.card.main{border:2px solid var(--sun)}
+.card .pill{display:inline-block;background:var(--sun);color:#1b1300;font-size:12px;font-weight:700;padding:2px 10px;border-radius:99px;margin-bottom:10px}
 .card p{color:var(--mute);margin-top:8px}
-.card ul{margin:14px 0 0;padding-left:18px}
-.card li{margin:4px 0}
-@media(max-width:900px){.who{grid-template-columns:minmax(0,1fr)}}
-
-/* 왜 지금 */
-.why{background:var(--sky)}
-.why .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:28px}
-.box{background:var(--bg);border:1px solid var(--rule);border-radius:16px;padding:24px}
-.box.now{border:2px solid var(--sun)}
-.box h3{margin-bottom:10px}
-.box dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px}
-.box dt{color:var(--mute);font-size:14px}
-.box dd{margin:0;font-weight:500}
-.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:22px}
-.keys div{background:var(--bg);border-radius:14px;padding:18px}
-.keys b{display:block;font-size:clamp(24px,2.6vw,32px);font-weight:900;color:var(--navy)}
-:root[data-theme=dark] .keys b{color:var(--sun)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .keys b{color:var(--sun)}}
-.keys span{font-size:14px;color:var(--mute)}
-@media(max-width:900px){.why .cols{grid-template-columns:minmax(0,1fr)}.keys{grid-template-columns:repeat(2,minmax(0,1fr))}}
-
-/* 서비스 */
-.svc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:30px}
-.svc .card{border-top:6px solid var(--navy)}
-.svc .card.main{border-top-color:var(--sun)}
-.svc .price{font-weight:700;color:var(--sunk);margin-top:12px}
-@media(max-width:900px){.svc{grid-template-columns:minmax(0,1fr)}}
-
-/* 일정 */
-.tl{margin-top:30px;display:grid;gap:10px}
-.tl .row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:center}
-.tl .when{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
-.tl .bar{background:var(--card);border-radius:10px;padding:12px 16px;border-left:6px solid var(--rule)}
-.tl .bar b{display:block}
-.tl .bar span{font-size:14px;color:var(--mute)}
-.tl .row.now .bar{border-left-color:var(--sun)}
-.tl .row.done .bar{opacity:.6}
-.tl .st{font-size:12px;font-weight:700;margin-left:8px;color:var(--sunk)}
-@media(max-width:600px){.tl .row{grid-template-columns:minmax(0,1fr);gap:4px}}
-
-/* 서류 */
-.docs .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}
-.chk{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:10px}
-.chk li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;padding:14px 16px;border:1px solid var(--rule);border-radius:12px}
-.chk li::before{content:"";width:22px;height:22px;border-radius:6px;border:2px solid var(--navy);margin-top:2px}
-.chk b{display:block}
-.chk span{font-size:14px;color:var(--mute)}
-.warn{background:var(--card);border-radius:16px;padding:24px}
-.warn h3{margin-bottom:12px}
-.warn ol{margin:0;padding-left:20px}
-.warn li{margin:8px 0}
-.warn li b{color:var(--red)}
-@media(max-width:900px){.docs .in{grid-template-columns:minmax(0,1fr)}}
-
-/* 이후 서비스 */
-.after{background:var(--sky)}
-.after .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:26px}
-.after .grid div{background:var(--bg);border-radius:14px;padding:18px}
-.after .grid b{display:block;margin-bottom:4px}
-.after .grid span{font-size:14px;color:var(--mute)}
-@media(max-width:900px){.after .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.after .grid.six{grid-template-columns:repeat(3,minmax(0,1fr))}
-@media(max-width:900px){.after .grid.six{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.after .grid div{border-top:3px solid var(--navy)}
-.after .grid div.on{border-top-color:var(--sun)}
-.after .grid small{font-size:13px;font-weight:700;color:var(--sunk)}
-.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:22px;font-size:15px}
-.flow span{background:var(--bg);border-radius:999px;padding:6px 14px;font-weight:700}
-.flow span.on{background:var(--sun);color:#1b1300}
-.flow i{font-style:normal;color:var(--mute)}
-.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:center}
-@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
-.ticks{padding-left:20px;margin:16px 0 0}.ticks li{margin:6px 0}
-.cmp{margin:0;background:var(--card);border-radius:14px;padding:22px}
-.cmp figcaption{font-weight:700;margin-bottom:10px}
-.cmp .r{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:10px 0;font-size:15px}
-.cmp .r i{display:block;height:16px;border-radius:4px;background:var(--sun)}
-.cmp .r.base i{background:var(--navy)}
-.cmp .r b{text-align:right}
-.sky2{background:var(--sky)}
-.omcalc{background:#0f2d4d;color:#fff;border:1px solid #2f5279;border-radius:18px;padding:clamp(18px,2.4vw,28px)}
-.omcalc .form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
-.omcalc label{color:#dbe6f1}.omcalc input{background:var(--deep);color:#fff;border-color:#2f5279}
-.omcalc .full{grid-column:1/-1}.omcalc input[type=range]{width:100%;padding:0;accent-color:#ffb81c}
-.omres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
-.omres div{background:var(--deep);border-radius:12px;padding:12px}.omres b{display:block;font-size:22px;color:#ffb81c}.omres span{font-size:13px;color:#dbe6f1}
-.omcalc .note{color:#9fb6cc;margin:10px 0 0;font-size:13px}
-.loss{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:28px;padding:0;list-style:none}
-.loss li{border:1px solid var(--rule,#d5dde6);border-top:3px solid #ffb81c;border-radius:12px;padding:14px}.loss b{display:block;margin-bottom:4px}.loss span{font-size:14px}
-@media(max-width:600px){.omres,.omcalc .form{grid-template-columns:minmax(0,1fr)}}
-.big2{font-size:26px;font-weight:900;margin:6px 0 0!important;color:var(--ink)}
-#price .flow span{background:var(--card)}
-.feat{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-@media(max-width:560px){.feat{grid-template-columns:minmax(0,1fr)}}
-.feat li{background:var(--bg);border-radius:12px;padding:14px 16px}
-.feat b{display:block}.feat span{font-size:14px;color:var(--mute)}
-@media(max-width:480px){.after .grid{grid-template-columns:minmax(0,1fr)}}
-
-details{border-bottom:1px solid var(--rule);padding:16px 0}
-summary{cursor:pointer;font-weight:700;font-size:17px;list-style:none;display:flex;justify-content:space-between;gap:12px}
-summary::after{content:"+";font-size:22px;line-height:1;color:var(--sunk)}
-details[open] summary::after{content:"−"}
-details p{color:var(--mute);margin-top:10px;max-width:75ch}
-.consent label{display:flex!important;gap:10px;align-items:center;font-weight:400;margin:0}.consent input[type=checkbox]{width:20px;height:20px;min-height:0;flex:none;margin:0;padding:0;accent-color:#ffb81c}
-.consent details{border:0;padding:4px 0 0 30px}.consent summary{font-size:13px;font-weight:400;color:#c4d3e3;justify-content:flex-start}.consent summary::after{font-size:15px}.consent details p{color:#c4d3e3;font-size:13px}
-.faq{margin-top:20px;max-width:900px}
-
-.contact{background:var(--deep);color:#fff}
-.contact .lead,.contact .note{color:#c4d3e3}
-.contact .in{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px)}
-.contact form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;background:#0f2d4d;padding:24px;border-radius:16px}
-.contact form .full{grid-column:1/-1}
-.contact input,.contact select,.contact textarea{background:var(--deep);color:#fff;border-color:#2f5279}
-.contact label{color:#dbe6f1}
-.contact dl{margin:24px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 18px}
-.contact dt{color:#c4d3e3}
-.contact dd{margin:0;font-weight:700}
-#done{grid-column:1/-1;background:#12395f;border-radius:10px;padding:14px;font-size:15px}
-@media(max-width:900px){.contact .in,.contact form{grid-template-columns:minmax(0,1fr)}}
-footer{padding:28px max(5vw,16px);font-size:13px;color:var(--mute);border-top:1px solid var(--rule)}
-footer .in{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
-.aibadge{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
-.aibadge span{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;border:1px solid var(--rule);background:var(--card);font-size:13px;font-weight:700;color:var(--ink)}
-.aibadge span::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--sun)}
-.aigrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:20px}
-.aigrid>div{border:1px solid var(--rule);border-top:4px solid var(--navy);border-radius:10px;padding:16px;background:var(--card);display:grid;gap:6px;align-content:start}
-.aigrid small{color:var(--sunk);font-weight:700}.aigrid b{font-size:17px}.aigrid span{color:var(--mute);font-size:14.5px}
-.aion{margin-top:14px;color:var(--mute);font-size:13.5px}
+.card .price{margin-top:14px;font-weight:700;color:var(--sunk)}
+.steps{counter-reset:s}
+.steps .card h3::before{counter-increment:s;content:counter(s);display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;font-size:15px;margin-right:10px}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:26px;align-items:start}
+@media(max-width:800px){.calc{grid-template-columns:minmax(0,1fr)}}
+.calc .form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.calc .res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.calc .res div{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:14px 16px}
+.alt .calc .res div{background:var(--bg)}
+.calc .res b{display:block;font-size:24px;font-weight:900}.calc .res span{font-size:13px;color:var(--mute)}
+details.faq{border-bottom:1px solid var(--rule);padding:14px 0}
+details.faq summary{cursor:pointer;font-weight:700;font-size:17px}
+details.faq p{color:var(--mute);margin-top:8px}
+.contact .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:40px}
+@media(max-width:900px){.contact .in{grid-template-columns:minmax(0,1fr)}}
+.contact dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin-top:20px}
+.contact dt{font-weight:700}.contact dd{margin:0}
+.contact form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.contact .full{grid-column:1/-1}
+@media(max-width:560px){.contact form,.calc .form{grid-template-columns:minmax(0,1fr)}}
+.consent label{display:flex;gap:8px;align-items:center;font-weight:400}.consent input{width:auto;min-height:0}
+#done{padding:12px 14px;border-radius:10px;background:var(--sky)}
+footer{border-top:1px solid var(--rule);padding:22px max(5vw,16px);font-size:14px;color:var(--mute)}
+footer .in{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 </style>
 </head>
 <body>
 
 <nav aria-label="주 메뉴">
   <div class="in">
-    <a class="logo" href="#top"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="10" r="6" fill="#ffb81c"/><path d="M3 25l4-9h14l4 9z" fill="#12345a"/><path d="M10 16l-2 9M18 16l2 9M5 20.5h18" stroke="#fff" stroke-width="1.2"/></svg>태양광의 모든 것</a>
-    <div class="links"><a href="#who">대상</a><a href="#why">왜 지금</a><a href="#svc">서비스</a><a href="#tl">일정</a><a href="#docs">준비 서류</a><a href="#ai">AI 분석</a><a href="#after">전체 서비스</a><a href="#om">관리와 수익</a><a href="#mon">모니터링</a><a href="#price">요금</a><a href="#faq">자주 묻는 질문</a></div>
+    <a class="logo" href="#top"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="10" r="6" fill="#ffb81c"/><path d="M3 25l4-9h14l4 9z" fill="#12345a"/><path d="M10 16l-2 9M18 16l2 9M5 21h18" stroke="#fff" stroke-width="1.2"/></svg>태양광의 모든 것</a>
+    <div class="links"><a href="#svc">서비스</a><a href="#review">사업성 검토</a><a href="#bid">입찰 컨설팅</a><a href="#flow">진행 순서</a><a href="#faq">자주 묻는 질문</a></div>
     <a class="btn sun" href="#contact">무료 상담</a>
   </div>
 </nav>
 
-<header class="band hero" id="top" style="display:none" aria-hidden="true">
+<header class="band hero" id="top">
   <div class="in">
     <div>
-      <div class="dday"><b id="dday">D-23</b><span id="ddayTxt">2026년 제2차 태양광 고정가격계약 경쟁입찰 · 2027년 1월 15일 18시 마감</span></div>
-      <h1>RPS 마지막 입찰,<br><em>20년 고정가격</em>을<br>놓치지 마세요</h1>
-      <p class="lead">운영 중인 발전소도, 허가를 받은 신규 발전소도 이번 입찰에 선정되면 정해진 가격으로 장기간 전기를 팝니다. <b>AI 기반 사업성 분석</b>으로 입찰가격을 설계하고, 담당자가 서류 준비부터 선정 뒤 계약 체결까지 일정을 함께 챙깁니다.</p>
-      <p class="aibadge"><span>AI 분석</span><span>전문가 검토</span><span>근거 공개</span></p>
-      <div class="cta"><a class="btn sun" href="#contact">무료 상담 신청</a><a class="btn line" href="#svc">서비스 보기</a></div>
-      <div class="hfacts">
-        <div><b>146.9원</b><span>kWh당 상한가 (육지·신규)</span></div>
-        <div><b>+16원</b><span>탄소 1등급 모듈 우대 (kWh당)</span></div>
-        <div><b>1.1 : 1</b><span>선정 경쟁률</span></div>
-      </div>
+      <span class="tag">태양광 발전사업 컨설팅</span>
+      <h1><em>태양광의 모든 것</em>,<br>한 곳에서 상담하세요</h1>
+      <p class="lead">10년 이상 EPC 현장 노하우로 부지·건물 사업성 검토부터 장기계약 입찰 준비까지 함께합니다. 땅이나 지붕이 있다면 주소와 면적만 알려 주세요.</p>
+      <div class="cta"><a class="btn sun" href="#contact">무료 상담 신청</a><a class="btn line" href="#review">사업성 검토 알아보기</a></div>
     </div>
-
-    <section class="diag" aria-labelledby="diagH">
-      <h2 id="diagH">내 발전소 입찰 진단</h2>
-      <p class="note" style="margin:0;color:#9fb6cc">값을 바꾸면 바로 다시 계산합니다.</p>
-      <div class="form">
-        <div class="full"><label>발전소 구분</label><div class="seg" role="group" aria-label="발전소 구분"><button type="button" id="tNew" aria-pressed="true">신규 (준공 전)</button><button type="button" id="tOld" aria-pressed="false">운영 중 (기존)</button></div></div>
-        <div><label for="cap">설비 용량 (kW)</label><input id="cap" type="number" min="10" step="10" value="990" inputmode="numeric"></div>
-        <div><label for="hrs">하루 평균 발전시간</label><select id="hrs"><option value="3.4">3.4시간 (중부)</option><option value="3.6" selected>3.6시간 (영남·충청)</option><option value="3.7">3.7시간 (호남)</option></select></div>
-        <div id="tierBox"><label for="tier">모듈 탄소 등급</label><select id="tier"><option value="1">1등급 · 30점 · +16원</option><option value="2">2등급 · 20점 · +7원</option><option value="3">3등급 · 10점</option><option value="4" selected>4등급·미검증 · 1점</option></select></div>
-        <div id="yrBox" hidden><label for="yr">운영한 기간 (년)</label><input id="yr" type="number" min="0" max="19" value="5" inputmode="numeric"></div>
-        <div><label for="bid">입찰가격 (원/kWh)</label><input id="bid" type="number" step="0.1" value="142.5" inputmode="decimal"></div>
-      </div>
-      <div class="res" aria-live="polite">
-        <div><b id="rScore">0점</b><span id="rScoreL">예상 평가 점수 (100점)</span></div>
-        <div><b id="rPrice">0원</b><span>적용 단가 (kWh당)</span></div>
-        <div><b id="rYear">0원</b><span id="rYearL">20년 고정 · 첫해 수입</span></div>
-      </div>
-      <div class="meter" id="meter"></div>
-      <p class="tip" id="tip"></p>
-      <p class="note">신규시장: 가격 70점 + 모듈 탄소 30점. 기존시장: 가격 100점(사업내역서 평가 폐지). 가격 점수는 상한가 대비 얼마나 낮게 썼는지로 계산한 추정치이며, 실제 선정 여부는 다른 입찰자 가격에 따라 정해집니다. 기존 설비 상한가는 준공연도별로 다르니 공고문 표로 확인하세요.</p>
-    </section>
+    <div class="facts">
+      <div><b>부지·건물 사업성 검토</b><span>설치 가능 용량, 공사비, 20년 수익을 한 장으로</span></div>
+      <div><b>장기계약 입찰 컨설팅</b><span>참여 자격 점검, 입찰가격 설계, 모듈 탄소 등급 선택</span></div>
+      <div><b>첫 상담과 1차 검토는 무료</b><span>상세 분석과 입찰 준비 지원은 상담 후 안내</span></div>
+    </div>
   </div>
 </header>
 
-<section class="band" id="who">
-  <div class="in">
-    <h2>이런 발전사업자를 돕습니다</h2>
-    <p class="lead">이번 입찰은 신규 설비와 이미 운영 중인 설비가 나뉘어 평가됩니다. 어디에 해당하는지에 따라 준비할 것이 다릅니다.</p>
-    <div class="who">
-      <article class="card"><span class="tag">가장 많은 문의</span><h3>운영 중인 발전소</h3><p>지금 SMP와 REC 현물시장에 팔고 있어 매달 수입이 출렁이는 발전소. 선정되면 남은 기간(20년 − 운영 기간) 동안 고정가격으로 팝니다.</p>
-        <ul><li>현재 수입과 고정가격 수입 비교</li><li>잔여 기간 기준 입찰가격 설계</li><li>기존 REC 계약 해지 조건 확인</li></ul></article>
-      <article class="card"><span class="tag">허가 완료</span><h3>발전사업허가를 받은 신규 발전소</h3><p>허가는 받았지만 아직 판매처가 정해지지 않은 발전소. 모듈 탄소 등급이 점수의 30%를 차지해 모듈 선택이 입찰 결과를 좌우합니다.</p>
-        <ul><li>탄소 1·2등급 모듈 검증인정서 확보</li><li>입찰용량(허가용량 90~110%) 확인</li><li>사업내역서·참여서 작성</li></ul></article>
-      <article class="card"><span class="tag">다음 입찰 준비</span><h3>부지만 있는 예비 사업자</h3><p>이번 마감까지 허가를 받기 어렵다면 2027년 계약시장 입찰을 목표로 부지 검토와 발전사업허가부터 진행합니다.</p>
-        <ul><li>부지 분석·인허가 가능성 검토</li><li>발전사업허가에 필요한 서류·일정 안내</li><li>2027년 입찰 일정에 맞춘 공정표</li></ul></article>
-    </div>
-  </div>
-</section>
-
-<section class="band why" id="why">
-  <div class="in">
-    <h2>2027년부터는 입찰로 정한 가격이 20년을 결정합니다</h2>
-    <p class="lead">RPS(공급인증서 의무 구매) 제도가 2026년 말로 끝나고, 새 발전소는 고정가격 경쟁입찰로 판매 가격을 정합니다. 이번 2차 입찰은 RPS 체제의 마지막 입찰이라 물량 상한 없이 받습니다.</p>
-    <div class="cols">
-      <div class="box"><h3>지금까지 (RPS 현물시장)</h3><dl><dt>수익</dt><dd>SMP 전력 가격 + REC 가격</dd><dt>변동</dt><dd>시장에 따라 매달 바뀜</dd><dt>위험</dt><dd>REC 가격이 떨어지면 수입이 바로 줄어듦</dd></dl></div>
-      <div class="box now"><h3>입찰에 선정되면 (고정가격 계약)</h3><dl><dt>수익</dt><dd>선정가격 + 탄소 우대가격, 계약기간 내내 고정</dd><dt>기간</dt><dd>신규 20년 · 기존은 20년에서 운영 기간을 뺀 잔여 기간</dd><dt>평가</dt><dd>신규: 가격 70점 + 탄소 30점 · 기존: 가격 100점</dd></dl></div>
-    </div>
-    <div class="keys">
-      <div><b>상한 없음</b><span>이번 공고 물량. 응찰 규모의 1.1 : 1로 선정</span></div>
-      <div><b>21종 → 5종</b><span>제출 서류가 크게 줄었습니다</span></div>
-      <div><b>29점</b><span>같은 가격일 때 탄소 1등급과 4등급의 점수 차</span></div>
-      <div><b>2개월</b><span>선정 뒤 계약 체결 기한 (놓치면 5년간 입찰 제한)</span></div>
-    </div>
-  </div>
-</section>
-
 <section class="band" id="svc">
   <div class="in">
-    <h2>입찰 준비를 세 단계로 맡겨 주세요</h2>
-    <p class="lead">첫 진단은 무료입니다. 진단 결과를 보고 준비 지원을 받을지 정하시면 됩니다.</p>
-    <div class="svc">
-      <article class="card"><h3>1. 무료 상담</h3><p>발전소 정보로 참여 자격, 예상 점수, 고정가격 수입과 현재 수입을 비교한 진단표를 드립니다.</p>
-        <ul><li>참여 자격 10가지 점검</li><li>입찰가격별 점수·수입 비교표</li><li>현물 판매와 고정가격 손익 비교</li></ul><p class="price">무료 · 1~2일</p></article>
-      <article class="card main"><h3>2. 입찰 준비 지원</h3><p>입찰가격 설계와 서류 점검, 탄소 검증인정서 추가 제출 일정까지 마감 전에 끝내도록 돕습니다. 제출은 고객 명의로 고객이 직접 하시며, 화면을 함께 보며 안내합니다.</p>
-        <ul><li>입찰가격 전략 (경쟁률·상한가 분석)</li><li>사업내역서·참여서 검토, 5종 서류 점검</li><li>제출 후 첨부 확인, 결과 발표 안내</li></ul><p class="price">비용은 용량에 따라 상담 후 안내</p></article>
-      <article class="card"><h3>3. 선정 후 계약 지원</h3><p>선정 통보 뒤 2개월 안에 배정된 발전사와 공급인증서 매매계약을 맺도록 서류와 일정을 챙깁니다.</p>
-        <ul><li>계약 서류 준비·검토</li><li>설비확인·사용전검사 일정 관리</li><li>계약 뒤 정산 확인</li></ul><p class="price">입찰 준비 지원 고객은 포함</p></article>
+    <h2>무엇을 도와드리나요</h2>
+    <p class="lead">태양광 사업을 시작하기 전에 꼭 확인해야 할 두 가지, 사업성과 판매 방식(입찰)을 중심으로 도와드립니다.</p>
+    <div class="grid2">
+      <article class="card main"><span class="pill">핵심 서비스</span><h3>부지·건물 태양광 사업성 검토</h3>
+        <p>토지, 공장·창고·축사 지붕에 태양광을 올리면 몇 kW가 들어가고, 공사비와 수익이 얼마인지 검토합니다.</p>
+        <ul><li>설치 가능 용량과 모듈·인버터 구성</li><li>예상 공사비 (항목별)</li><li>연간 발전량·매출, 수익률(IRR)·회수 기간</li><li>지자체 이격거리·인허가 확인 항목</li><li>한전 계통연계 확인 사항</li></ul></article>
+      <article class="card main"><span class="pill">핵심 서비스</span><h3>장기계약(고정가격) 입찰 컨설팅</h3>
+        <p>고정가격 경쟁입찰에 참여하려는 신규·운영 중 발전소의 준비를 돕습니다.</p>
+        <ul><li>참여 자격과 입찰용량 점검</li><li>입찰가격별 예상 점수·20년 수입 비교</li><li>모듈 탄소 등급별 점수·단가 차이 분석</li><li>제출 서류 목록과 일정 점검</li><li>현물 판매와 고정가격 판매 손익 비교</li></ul></article>
+    </div>
+    <div class="grid3">
+      <article class="card"><h3>설계·자재·견적 검토</h3><p>어레이 배치, KS 인증 모듈·인버터 선택, 자재 단가와 견적을 비교해 드립니다.</p></article>
+      <article class="card"><h3>인허가 일정 안내</h3><p>발전사업허가, 개발행위허가, 한전 연계까지 필요한 서류와 순서를 정리해 드립니다.</p></article>
+      <article class="card"><h3>준공·운영 상담</h3><p>사용전검사, 모니터링, 유지관리까지 준공 이후에 챙길 것을 안내합니다.</p></article>
     </div>
   </div>
 </section>
 
-<section class="band" id="tl" style="padding-top:0">
+<section class="band alt" id="review">
   <div class="in">
-    <h2>마감까지 남은 일정</h2>
-    <p class="lead">재생에너지센터 공고 제2026-40호 기준입니다. 마감일에는 접속이 몰리니 하루 전까지 제출을 권합니다.</p>
-    <div class="tl" id="tlList"></div>
-  </div>
-</section>
-
-<section class="band docs" id="docs" style="padding-top:0">
-  <div class="in">
-    <div>
-      <h2>미리 준비할 서류</h2>
-      <p class="lead">이번 공고부터 제출 서류가 5종으로 줄었습니다. 상담 때 아래 서류가 있으면 진단이 빨라집니다.</p>
-      <ul class="chk" id="docList"></ul>
-    </div>
-    <div class="warn">
-      <h3>자주 탈락하는 이유</h3>
-      <ol>
-        <li><b>임시허가증 제출</b> — 정식 발전사업허가증만 인정됩니다.</li>
-        <li><b>입찰용량 범위 초과</b> — 허가용량의 90~110% 안에서만 신청할 수 있습니다.</li>
-        <li><b>한 허가로 여러 건 제출</b> — 두 건 이상 내면 모두 무효입니다.</li>
-        <li><b>옛 양식의 탄소 검증인정서</b> — 사용목적 '경쟁입찰 제출용'과 발전사업허가번호가 적힌 개정 양식이어야 합니다.</li>
-        <li><b>마감 직전 제출</b> — 제출한 뒤에는 고칠 수 없고, 마감일에는 시스템이 느려집니다.</li>
-      </ol>
-      <p class="note" style="margin-top:12px">공고문 기준 요약입니다. 세부 요건은 공고문 원문으로 다시 확인해 드립니다.</p>
-    </div>
-  </div>
-</section>
-
-<section class="band" id="ai">
-  <div class="in">
-    <h2>AI가 빠르게 분석하고, 전문가가 확인합니다</h2>
-    <p class="lead">부지 검토, 사업성 계산, 예비 설계는 자체 개발한 AI 기반 관리 시스템으로, 발전소는 같은 시스템의 24시간 자동 감시로 관리합니다(감시 서비스는 준비 중). AI가 공공 데이터와 현장 자료를 빠르게 분석하고, 모든 결과는 담당자가 근거와 함께 검토한 뒤 고객께 드립니다.</p>
-    <div class="grid aigrid">
-      <div><small>부지 분석</small><b>주소·위성 사진으로 1차 검토</b><span>지목·면적·용도지역·지자체 이격 조례·지역별 발전시간을 AI가 찾아 정리합니다. 확인이 필요한 항목은 따로 표시합니다.</span></div>
-      <div><small>사업성·입찰</small><b>20년 수익 시뮬레이션</b><span>공사비·대출·SMP 조건을 바꿔 가며 IRR·DSCR과 입찰 예상 점수를 계산합니다. 탄소 4등급 모듈을 기본으로 보수적으로 잡습니다.</span></div>
-      <div><small>예비 설계</small><b>배치도·전기 구성 자동 산출</b><span>동지 그림자 기준 열 간격, 평면·측면·3D 배치도, 스트링 구성, 케이블 길이·규격, 구조물 물량을 계산해 설계사무소 검토 자료로 씁니다.</span></div>
-      <div><small>운영 관리</small><b>24시간 자동 감시 (준비 중)</b><span>인버터 데이터를 24시간 자동으로 점검해 고장·통신 끊김·발전 저하를 알리고, 담당자가 확인해 조치합니다. 발전 데이터가 쌓이면 날씨와 비교하는 AI 분석을 더합니다.</span></div>
-    </div>
-    <p class="note aion">AI 분석 결과는 참고 자료이며, 인허가·설계·전기 공사의 최종 판단은 자격을 갖춘 담당자와 협력 기술사가 확인합니다.</p>
-  </div>
-</section>
-
-<section class="band after" id="after">
-  <div class="in">
-    <h2>입찰에서 끝나지 않습니다: 진단부터 20년 운영까지 한 팀이 맡습니다</h2>
-    <p class="lead">입찰로 시작한 고객이 원하면 인허가 일정 관리, 시공, 운영 관리까지 같은 팀이 같은 시스템으로 이어서 돕습니다. 자체 개발한 AI 기반 태양광사업 종합관리 시스템으로 공정·서류·발전량을 고객과 함께 봅니다.</p>
-    <div class="flow" aria-label="서비스 흐름">
-      <span>무료 진단</span><i>→</i><span>사업성·입찰</span><i>→</i><span>인허가 일정</span><i>→</i><span>시공</span><i>→</i><span class="on">O&amp;M 20년</span><i>→</i><span>소개로 새 진단</span>
-    </div>
-    <div class="grid six">
-      <div><small>1 · 무료</small><b>입찰 점수 진단</b><span>위 진단기로 점수·수입을 바로 계산하고, 준비 서류와 마감 일정을 안내합니다.</span></div>
-      <div><small>2 · 컨설팅</small><b>사업성 분석·입찰 준비 지원</b><span>공사비·대출·IRR·DSCR을 검토하고 입찰가격 전략과 서류 점검을 돕습니다.</span></div>
-      <div><small>3 · 인허가 일정</small><b>일정·서류 점검</b><span>발전사업허가, 개발행위, 한전 계통 연계에 필요한 서류와 일정을 현장별로 정리해 공유합니다.</span></div>
-      <div><small>4 · 시공 (준비 중)</small><b>시공·준공</b><span>KS 인증·탄소 등급 모듈 조달, 공정·안전 관리, 사용전검사 일정 관리. 전기공사업 등록 후 제공합니다.</span></div>
-      <div class="on"><small>5 · 운영</small><b>O&amp;M·모니터링·사후관리</b><span>실시간 감시와 고장 알림, 점검 보고서, 정산 확인과 월간 발전 보고 (준비 중).</span></div>
-      <div class="on"><small>6 · 실증 (예정)</small><b>직접 운영할 발전소</b><span>자체 발전소를 지어 같은 시스템으로 운영하고 실증 현장으로 공개할 계획입니다. 그 경험을 고객 현장 관리에 반영합니다.</span></div>
-    </div>
-  </div>
-</section>
-
-<section class="band" id="basis">
-  <div class="in two">
-    <div>
-      <h2>수익은 보수적으로 먼저, 좋아지는 만큼은 따로 보여 드립니다</h2>
-      <p class="lead">사업성 검토의 기본 숫자는 <b>탄소 4등급 모듈 기준</b>입니다. 1~3등급 모듈을 쓰면 입찰 점수와 우대 단가가 올라가는 만큼을 <b>플러스 알파</b>로 따로 계산합니다. 그래서 견적이 바뀌어도 기본 수익이 흔들리지 않습니다.</p>
-      <ul class="ticks">
-        <li>산정 기준표: 등급·모듈 가격·공사비·판매 단가·대출 조건을 숫자와 함께 표시</li>
-        <li>모듈 등급별 공사비 증가분과 20년 매출·IRR 차이 비교표</li>
-        <li>모듈 견적(원/Wp)을 넣으면 공사비와 수익이 바로 다시 계산</li>
-      </ul>
-    </div>
-    <figure class="cmp" aria-label="등급별 20년 매출 예시">
-      <figcaption>1MW 건물형(지붕) 예시 · 20년 매출</figcaption>
-      <div class="r base"><span>4등급 (기준)</span><i style="width:87.5%"></i><b>36.7억</b></div>
-      <div class="r"><span>3등급</span><i style="width:88.4%"></i><b>+0.4억</b></div>
-      <div class="r"><span>2등급</span><i style="width:93.6%"></i><b>+2.6억</b></div>
-      <div class="r"><span>1등급</span><i style="width:100%"></i><b>+5.3억</b></div>
-      <p class="note">2027년 20년 고정가격 기준 시뮬레이션 예시입니다. 실제 값은 현장 조건과 견적에 따라 달라집니다.</p>
-    </figure>
-  </div>
-</section>
-
-<section class="band" id="om">
-  <div class="in two">
-    <div>
-      <h2>고정가격 20년, 수익률 차이는 관리에서 납니다</h2>
-      <p class="lead">장기 고정가격계약은 판매 단가가 20년 동안 바뀌지 않습니다. 매출은 <b>발전량 × 고정 단가</b>이므로 단가로 만회할 방법이 없고, <b>덜 만든 전기는 그대로 덜 번 돈</b>이 됩니다. 같은 단가로 계약한 발전소끼리도 얼마나 빨리 고장을 찾고 고치는지, 오염과 음영을 어떻게 관리하는지에 따라 수익률이 갈립니다.</p>
-      <ul class="ticks">
-        <li>멈춘 인버터를 며칠 늦게 발견하면 그동안의 발전량이 전부 손실입니다</li>
-        <li>발전량이 조금씩 줄어드는 문제는 눈으로는 알아채기 어려워, 데이터로 비교해야 찾을 수 있습니다</li>
-        <li>그래서 24시간 자동 감시로 이상을 먼저 찾고, 담당자가 확인해 조치한 뒤 원인과 결과를 기록하는 서비스를 준비하고 있습니다</li>
-        <li>발전 데이터가 쌓이면 날씨와 비교해 평소보다 덜 나오는 발전소를 찾아내는 AI 분석을 더합니다</li>
-      </ul>
-    </div>
-    <section class="omcalc" aria-labelledby="omH">
-      <h3 id="omH" style="margin:0 0 4px">발전량이 줄면 얼마를 덜 벌까</h3>
-      <p class="note" style="margin:0 0 14px">값을 바꾸면 바로 다시 계산합니다.</p>
+    <h2>내 땅·지붕에 태양광, 대략 얼마나?</h2>
+    <p class="lead">면적만 넣으면 대략적인 설치 용량과 공사비를 바로 보여 드립니다. 정확한 값은 무료 상담에서 지번·지목·현장 조건으로 다시 계산합니다.</p>
+    <div class="calc">
       <div class="form">
-        <div><label for="omCap">설비 용량 (kW)</label><input id="omCap" type="number" min="10" step="10" value="100" inputmode="numeric"></div>
-        <div><label for="omHrs">하루 평균 발전시간</label><input id="omHrs" type="number" min="2" max="5" step="0.1" value="3.6" inputmode="decimal"></div>
-        <div class="full"><label for="omPrice">계약 단가 (원/kWh, 본인 계약 단가로 바꿔 넣으세요)</label><input id="omPrice" type="number" step="0.1" value="142.5" inputmode="decimal"></div>
-        <div class="full"><label for="omLoss">관리 부족으로 줄어든 발전량: <b id="omLossV">5%</b></label><input id="omLoss" type="range" min="1" max="20" step="1" value="5"></div>
+        <div><label for="cType">설치 장소</label><select id="cType"><option value="land">토지 (지상)</option><option value="roof">건물 지붕</option></select></div>
+        <div><label for="cUnit">면적 단위</label><select id="cUnit"><option value="py">평</option><option value="m2">㎡</option></select></div>
+        <div class="full" style="grid-column:1/-1"><label for="cArea">면적</label><input id="cArea" type="number" min="0" step="10" value="1000" inputmode="numeric"></div>
       </div>
-      <div class="omres" aria-live="polite">
-        <div><b id="omKwh">-</b><span>1년 덜 만든 전기</span></div>
-        <div><b id="omYr">-</b><span>1년 덜 번 돈</span></div>
-        <div><b id="om20">-</b><span>20년 덜 번 돈</span></div>
+      <div class="res" aria-live="polite">
+        <div><b id="rKw">-</b><span>설치 가능 용량 (추정)</span></div>
+        <div><b id="rCost">-</b><span>예상 공사비 (추정, VAT 별도)</span></div>
+        <div><b id="rGen">-</b><span>연간 발전량 (추정)</span></div>
+        <div><b id="rMod">-</b><span>모듈 수 (650W 기준)</span></div>
       </div>
-      <p class="note">단순 예시 계산입니다 (발전량 = 용량 × 발전시간 × 365일, 모듈 노화·출력제어 미반영). 실제 손실은 현장마다 다릅니다.</p>
-    </section>
-  </div>
-  <div class="in">
-    <ul class="loss">
-      <li><b>인버터 정지·통신 끊김</b><span>고장 알림으로 바로 알고, 조치까지 걸린 시간을 기록</span></li>
-      <li><b>모듈 오염 (먼지·새 배설물)</b><span>발전 저하 추이를 보고 세척 시기를 판단</span></li>
-      <li><b>음영 (풀·나무·주변 건물)</b><span>시간대별 발전 곡선으로 그늘 영향을 확인</span></li>
-      <li><b>스트링·접속반 이상</b><span>혼자 낮은 줄을 찾아 점검 목록에 올림</span></li>
-      <li><b>출력제어</b><span>제어 시간과 손실량을 기록해 보고서로 정리</span></li>
-    </ul>
+    </div>
+    <p class="note" style="margin-top:14px">계산 기준(가정): 토지 kW당 약 13.7㎡·공사비 kW당 약 113만원, 지붕 kW당 약 8㎡·공사비 kW당 약 100만원, 하루 평균 발전 3.6시간. 지목, 경사, 그늘, 지붕 구조, 계통 여건에 따라 크게 달라지며 견적이 아닙니다.</p>
+    <h3 style="margin-top:36px">사업성 검토 리포트에 담기는 내용</h3>
+    <div class="grid4">
+      <div class="card"><h3>용량·배치</h3><p>모듈 장수, 인버터 대수, 열 간격과 배치</p></div>
+      <div class="card"><h3>공사비</h3><p>모듈·인버터·구조물·전기·토목·한전 부담금</p></div>
+      <div class="card"><h3>수익성</h3><p>발전량, 매출, IRR, 회수 기간, 탄소 등급별 비교</p></div>
+      <div class="card"><h3>확인 항목</h3><p>이격거리 조례, 인허가, 계통연계, 위험 요소</p></div>
+    </div>
   </div>
 </section>
 
-<section class="band sky2" id="mon">
-  <div class="in two">
-    <div>
-      <h2>준공 뒤에는 발전소를 매일 지켜봅니다</h2>
-      <p class="lead">인버터·원격 감시 장치에서 받은 값을 24시간 자동으로 점검해 고장·통신 끊김·발전 저하를 먼저 찾아내고, 담당자가 확인합니다. 데이터가 쌓이면 날씨와 비교하는 AI 분석을 더합니다. 문제가 생기면 먼저 알리고, 조치 결과까지 기록해 드립니다. (서비스 준비 중이며, 아래 화면은 샘플입니다.)</p>
-      <p style="margin:22px 0 0"><a class="btn sun" href="https://claude.ai/artifact/C7Yc7KzYgzg45AoVfpbpLA">모니터링 화면 미리 보기</a> <span class="note" style="margin-left:8px">샘플 화면</span></p>
+<section class="band" id="bid">
+  <div class="in">
+    <h2>장기계약 입찰, 준비가 결과를 바꿉니다</h2>
+    <p class="lead">고정가격 경쟁입찰은 입찰가격과 모듈 탄소 등급에 따라 선정 여부와 20년 수입이 정해집니다. 공고가 나오기 전에 미리 준비하세요.</p>
+    <div class="grid3">
+      <article class="card"><h3>신규 발전소</h3><p>허가를 받았거나 준비 중인 발전소. 모듈 탄소 등급과 입찰가격을 함께 설계합니다.</p></article>
+      <article class="card"><h3>운영 중인 발전소</h3><p>현물시장(SMP·REC)에 팔고 있는 발전소. 고정가격 전환 시 손익을 비교합니다.</p></article>
+      <article class="card"><h3>부지만 있는 예비 사업자</h3><p>부지 검토와 발전사업허가 준비부터 다음 입찰 일정에 맞춰 계획합니다.</p></article>
     </div>
-    <ul class="feat">
-      <li><b>실시간 출력과 발전 곡선</b><span>예상 곡선과 겹쳐 보고 이상을 바로 확인</span></li>
-      <li><b>고장 알림과 경과 시간</b><span>인버터 정지·통신 끊김을 문자로, 발생 후 시간까지</span></li>
-      <li><b>스트링 전류 진단</b><span>혼자 낮은 모듈 줄을 찾아 점검 목록에</span></li>
-      <li><b>발전 예측·주변 비교</b><span>내일 발전량과 지역 평균 발전시간 비교</span></li>
-      <li><b>손실 분석과 출력제어 기록</b><span>덜 번 금액을 원인별로</span></li>
-      <li><b>점검 보고서·정산 확인</b><span>사진 보고서 승인, 월간 발전·정산 보고</span></li>
-    </ul>
+    <p class="note" style="margin-top:14px">입찰 제도와 일정은 공고마다 바뀝니다. 상담 시 최신 공고 기준으로 안내합니다.</p>
   </div>
 </section>
 
-<section class="band" id="price">
+<section class="band alt" id="flow">
   <div class="in">
-    <h2>시공과 O&amp;M, 이 기준으로 견적을 드립니다</h2>
-    <p class="lead">100kW 지붕·토지형을 기준으로 한 예시입니다. 현장 조건과 모듈 견적에 따라 상담 후 확정합니다.</p>
-    <div class="svc">
-      <article class="card"><h3>시공 (준비 중)</h3><p class="big2">kW당 약 100만 원</p><p>100kW 기준 약 1억 원</p>
-        <ul><li>포함: 모듈·구조물·인버터·전기 자재·시공</li><li>모니터링 장비를 함께 설치해 준공 날부터 원격 감시</li><li>별도: 한전 계통연계 공사비, 부지 비용</li></ul>
-        <p class="price">전기공사업 등록 후 제공</p></article>
-      <article class="card main"><h3>O&amp;M·모니터링 (준비 중)</h3><p class="big2">100kW 기준 월 10만 원</p><p>연 120만 원 · 용량에 따라 조정</p>
-        <ul><li>인버터 통신으로 발전량·고장 실시간 감시</li><li>이상이 생기면 바로 알림, 조치 결과 기록</li><li>월간 발전·정산 보고, 점검 사진 보고서</li></ul>
-        <p class="price">시공 고객이 아니어도 가입 가능</p></article>
-      <article class="card"><h3>직접 운영하는 실증 발전소</h3><p class="big2">500kW 준비</p><p>우리 돈으로 짓고 같은 시스템으로 운영할 예정</p>
-        <ul><li>직접 시공·운영해 원가와 발전 성능을 숫자로 공개할 계획</li><li>고객이 와서 볼 수 있는 실증 현장 (준공 후)</li><li>운영하며 얻은 점검 기준을 고객 현장에 적용</li></ul>
-        <p class="price">계획 단계</p></article>
+    <h2>진행 순서</h2>
+    <div class="grid4 steps">
+      <div class="card"><h3>무료 상담 신청</h3><p>주소, 면적, 지목(아는 경우)과 궁금한 점을 보내 주세요.</p></div>
+      <div class="card"><h3>1차 검토 (무료)</h3><p>설치 용량, 대략적인 공사비·수익, 확인할 점을 정리해 회신합니다.</p></div>
+      <div class="card"><h3>상세 분석·입찰 준비</h3><p>원하시면 상세 사업성 분석이나 입찰 컨설팅을 진행합니다. 비용은 상담 후 안내합니다.</p></div>
+      <div class="card"><h3>설계·시공 연계</h3><p>사업을 결정하면 설계, 자재, 시공 파트너를 연결해 드립니다.</p></div>
     </div>
-    <h3 style="margin-top:34px">이렇게 단계를 밟아 갑니다</h3>
-    <div class="flow" style="margin-top:12px"><span>지금 · 관리 시스템 현장 검증</span><i>→</i><span>컨설팅·입찰 준비 지원</span><i>→</i><span>법인 · 시공 + O&amp;M</span><i>→</i><span class="on">실증 발전소 운영</span></div>
-    <p class="note" style="margin-top:10px">시공은 전기공사업 등록을 마친 뒤 시작합니다. 그 전까지는 진단·컨설팅·입찰 준비 지원과 O&amp;M 상담을 받습니다.</p>
   </div>
 </section>
 
 <section class="band" id="faq">
   <div class="in">
     <h2>자주 묻는 질문</h2>
-    <div class="faq" id="faqList"></div>
+    <div style="margin-top:20px;max-width:860px">
+      <details class="faq"><summary>상담 비용이 있나요?</summary><p>첫 상담과 1차 검토는 무료입니다. 상세 사업성 분석이나 입찰 준비 지원이 필요하면 범위와 비용을 미리 안내하고, 동의하신 뒤 진행합니다.</p></details>
+      <details class="faq"><summary>무엇을 보내면 되나요?</summary><p>주소(지번)와 면적이 가장 중요합니다. 지목(전·답·임야·잡종지 등), 토지이용계획확인원, 지적도, 현장 사진이 있으면 더 정확하게 검토할 수 있습니다. 지붕이라면 건물 용도와 지붕 재질도 알려 주세요.</p></details>
+      <details class="faq"><summary>답변은 얼마나 걸리나요?</summary><p>자료가 갖춰지면 보통 며칠 안에 1차 검토 결과를 메일로 보내 드립니다. 현장 확인이 필요한 경우 일정을 따로 잡습니다.</p></details>
+      <details class="faq"><summary>시공도 해 주나요?</summary><p>현재는 사업성 검토와 입찰 컨설팅을 중심으로 상담합니다. 시공은 설계·시공 파트너를 연결해 드리며, 직접 시공은 관련 등록을 마친 뒤 안내하겠습니다.</p></details>
+      <details class="faq"><summary>숫자는 얼마나 정확한가요?</summary><p>1차 검토는 공개 자료와 표준 단가로 계산한 추정치입니다. 실제 사업 결정 전에는 현장 조사, 인허가 확인, 시공사 견적으로 다시 확인해야 합니다.</p></details>
+    </div>
   </div>
 </section>
 
-<section class="band contact" id="contact">
+<section class="band alt contact" id="contact">
   <div class="in">
     <div>
-      <h2>마감 전에 무료 상담을 받아 보세요</h2>
-      <p class="lead">발전소 주소와 용량만 알려 주시면 참여 자격과 예상 점수, 고정가격 수입 비교표를 보내 드립니다.</p>
-      <dl>
-        <dt>이메일</dt><dd><a href="mailto:solarbokho@gmail.com">solarbokho@gmail.com</a></dd>
-      </dl>
+      <h2>태양광 관련 궁금한 점,<br>무료로 상담해 드립니다</h2>
+      <p class="lead">부지 주소와 면적(또는 지붕 크기)만 알려 주시면 설치 가능 용량과 대략적인 공사비·수익을 정리해 보내 드립니다.</p>
+      <dl><dt>이메일</dt><dd><a href="mailto:solarbokho@gmail.com">solarbokho@gmail.com</a></dd></dl>
+      <p class="note" style="margin-top:14px">메일 제목에 <b>[태양광 상담]</b>을 붙여 주시면 더 빨리 확인합니다.</p>
     </div>
     <form id="form" novalidate>
       <div><label for="fName">성함</label><input id="fName" autocomplete="name" required></div>
-      <div><label for="fPhone">연락처</label><input id="fPhone" type="tel" autocomplete="tel" required></div>
-      <div class="full"><label for="fAddr">발전소 주소</label><input id="fAddr" placeholder="예: 경상북도 영덕군 영해면 …" required></div>
-      <div><label for="fType">발전소 구분</label><select id="fType"><option>운영 중 (기존)</option><option>허가 완료 (신규)</option><option>허가 준비 중</option></select></div>
-      <div><label for="fCap">용량 (kW)</label><input id="fCap" type="number" inputmode="numeric" placeholder="예: 990"></div>
-      <div class="full"><label for="fMemo">문의 내용 (선택)</label><textarea id="fMemo" rows="3" placeholder="현재 판매 방식, 모듈 제조사 등"></textarea></div>
+      <div><label for="fTel">연락처 (전화 또는 이메일)</label><input id="fTel" required></div>
+      <div class="full"><label for="fAddr">부지·건물 주소 (지번)</label><input id="fAddr" placeholder="예: 경북 경주시 천북면 ○○리 123" required></div>
+      <div><label for="fType">구분</label><select id="fType"><option>토지 (지상)</option><option>건물 지붕</option><option>운영 중 발전소</option><option>기타</option></select></div>
+      <div><label for="fArea">면적 (㎡ 또는 평)</label><input id="fArea" placeholder="예: 1,000평"></div>
+      <div class="full"><label for="fMemo">문의 내용 (지목, 궁금한 점 등)</label><textarea id="fMemo" rows="3" placeholder="예: 지목은 임야이고, 설치비와 수익이 궁금합니다."></textarea></div>
       <div class="full consent"><label><input id="fAgree" type="checkbox" required> <span>개인정보 수집·이용에 동의합니다 (필수)</span></label>
-        <details><summary>내용 보기</summary>
-        <p style="margin:6px 0 0">수집 항목: 성함, 연락처, 발전소 주소·구분·용량, 문의 내용 · 목적: 입찰 진단과 상담 회신 · 보관 기간: 상담 종료 후 1년, 요청하시면 바로 삭제 · 동의하지 않으실 수 있으나, 이 경우 진단 신청을 받을 수 없습니다.</p></details></div>
-      <div class="full"><button type="submit" class="btn sun" style="width:100%">무료 상담 신청</button></div>
-      <div id="done" hidden role="status"></div>
+        <details><summary class="note">내용 보기</summary><p class="note" style="margin:6px 0 0">수집 항목: 성함, 연락처, 주소, 면적, 문의 내용 · 목적: 상담 회신과 사업성 검토 · 보관 기간: 상담 종료 후 1년, 요청하시면 바로 삭제 · 동의하지 않으실 수 있으나, 이 경우 상담 신청을 받을 수 없습니다.</p></details></div>
+      <div class="full"><button type="submit" class="btn sun" style="width:100%">무료 상담 신청 (메일로 보내기)</button></div>
+      <div id="done" class="full" hidden role="status"></div>
     </form>
   </div>
 </section>
 
-<footer>
-  <div class="in"><span>태양광의 모든 것 · 태양광 장기계약 입찰 지원 · 개발 · 운영</span><span>제도 정보: 2026년 제2차 태양광 고정가격계약 경쟁입찰 공고 (재생에너지센터 공고 제2026-40호) 기준</span></div>
-</footer>
+<footer><div class="in"><span>태양광의 모든 것 · 사업성 검토 · 입찰 컨설팅 · 태양광 상담</span><span>문의 solarbokho@gmail.com</span></div></footer>
 
 <script>
-{
-const $ = id => document.getElementById(id);
-const won = n => Math.round(n).toLocaleString('ko-KR');
-function omCalc(){
-  const g=id=>+document.getElementById(id).value||0, L=g('omLoss')/100;
-  const kwh=g('omCap')*g('omHrs')*365*L, yr=kwh*g('omPrice');
-  const man=x=>x>=1e8?(x/1e8).toFixed(2).replace(/\.?0+$/,'')+'억 원':Math.round(x/1e4).toLocaleString('ko-KR')+'만 원';
-  document.getElementById('omLossV').textContent=g('omLoss')+'%';
-  document.getElementById('omKwh').textContent=won(kwh)+' kWh';
-  document.getElementById('omYr').textContent=man(yr);
-  document.getElementById('om20').textContent=man(yr*20);
-}
-for (const id of ['omCap','omHrs','omPrice','omLoss']) document.getElementById(id).addEventListener('input', omCalc);
-omCalc();
-const eok = n => n>=1e8 ? (n/1e8).toFixed(2)+'억 원' : Math.round(n/1e4).toLocaleString('ko-KR')+'만 원';
-const today = () => { const d=new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
-const day = s => { const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); };
-
-// 마감 D-day
-const END = day('2027-01-15');
-const left = Math.round((END - today())/864e5);
-$('dday').textContent = left>0 ? `D-${left}` : left===0 ? 'D-DAY' : '접수 마감';
-if (left<0) $('ddayTxt').textContent = '2026년 제2차 입찰 접수 마감 · 다음 입찰 준비 상담 중';
-
-// 진단기
-const CAP = 146.915; // 원/kWh 상한가 (육지, 신규·2021~2026 준공 기존 설비)
-const TIER = {1:[30,16],2:[20,7],3:[10,0],4:[1,0]};
-let kind='new';
+const $=id=>document.getElementById(id);
+const won=v=>v>=1e8?(v/1e8).toFixed(1)+'억원':Math.round(v/1e4).toLocaleString('ko-KR')+'만원';
 function calc(){
-  const cap=Math.max(0,+$('cap').value||0), h=+$('hrs').value, bid=Math.min(Math.max(+$('bid').value||0,0),CAP), t=+$('tier').value, yr=Math.min(19,Math.max(0,+$('yr').value||0));
-  const rate = (CAP-bid)/CAP;
-  let score, pPrice, pCarbon=0, unit, years;
-  if (kind==='new'){ pPrice = 70*rate; pCarbon = TIER[t][0]; score = pPrice+pCarbon; unit = bid + TIER[t][1]; years = 20; }
-  else { pPrice = 100*rate; score = pPrice; unit = bid; years = 20-yr; }
-  const kwh = cap*h*365;
-  $('rScore').textContent = score.toFixed(1)+'점';
-  $('rPrice').textContent = unit.toFixed(1)+'원';
-  $('rYear').textContent = eok(kwh*unit);
-  $('rYearL').textContent = `${years}년 고정 · 첫해 수입`;
-  const rows = kind==='new' ? [['가격',pPrice,70],['탄소 등급',pCarbon,30]] : [['가격',pPrice,100]];
-  $('meter').innerHTML = rows.map(([n,v,m])=>`<div class="row"><span>${n}</span><span class="tr"><i style="width:${v/m*100}%"></i></span><b>${v.toFixed(1)}/${m}</b></div>`).join('');
-  let tip;
-  if (kind==='new' && t>=3) tip = `탄소 ${t}등급이면 탄소 점수가 ${TIER[t][0]}점입니다. 1등급 모듈로 바꾸면 같은 가격에 ${30-TIER[t][0]}점을 더 받고, kWh당 16원 우대도 붙어 첫해 수입이 약 ${eok(kwh*16)} 늘어납니다.`;
-  else if (kind==='new') tip = `탄소 ${t}등급 모듈입니다. 입찰 때 개정 양식 검증인정서(또는 납품의향서)를 꼭 함께 내야 점수가 인정됩니다.`;
-  else tip = `운영 ${yr}년차 발전소는 선정되면 남은 ${years}년 동안 고정가격으로 팝니다. 기존시장은 100점이 모두 가격이라 입찰가격 설계가 결과를 결정합니다.`;
-  $('tip').textContent = tip;
+  const roof=$('cType').value==='roof', a=(+$('cArea').value||0)*($('cUnit').value==='py'?3.3058:1);
+  const perKw=roof?8:13.7, unit=roof?1000000:1128750, kw=Math.floor(a/perKw/10)*10;
+  if(kw<=0){ for(const id of ['rKw','rCost','rGen','rMod']) $(id).textContent='-'; return; }
+  $('rKw').textContent=kw.toLocaleString('ko-KR')+' kW';
+  $('rCost').textContent='약 '+won(kw*unit);
+  $('rGen').textContent=Math.round(kw*3.6*365/1000).toLocaleString('ko-KR')+' MWh';
+  $('rMod').textContent=Math.ceil(kw*1000/650).toLocaleString('ko-KR')+'장';
 }
-const setKind = k => { kind=k; $('tNew').setAttribute('aria-pressed',k==='new'); $('tOld').setAttribute('aria-pressed',k==='old'); $('tierBox').hidden = k!=='new'; $('yrBox').hidden = k==='new'; calc(); };
-$('tNew').addEventListener('click',()=>setKind('new'));
-$('tOld').addEventListener('click',()=>setKind('old'));
-['cap','hrs','tier','yr','bid'].forEach(id=>$(id).addEventListener('input',calc));
-setKind('new');
-
-// 일정
-const TL=[['2026-12-09','2026-12-09','공고','재생에너지센터 공고 제2026-40호'],['2026-12-09','2027-01-15','입찰 참여서 접수','1월 15일 18시 마감 · 제출 후 수정 불가'],['2027-01-16','2027-01-25','탄소 검증인정서 추가 제출','입찰 때 납품의향서를 낸 경우, 마감 뒤 10일 안'],['2027-02-25','2027-03-10','선정 결과 발표','2월 말부터 입찰 시스템에서 확인 (일정은 바뀔 수 있음)'],['2027-03-01','2027-04-30','공급인증서 매매계약 체결','선정 통보일부터 2개월 안 · 미체결 시 5년간 입찰 제한']];
-const fmt = s => s.slice(2).replace(/-/g,'.');
-$('tlList').innerHTML = TL.map(([a,b,n,d])=>{ const t=today(), st = t>day(b)?'done': t>=day(a)?'now':'';
-  return `<div class="row ${st}"><span class="when">${a===b?fmt(a):fmt(a)+' – '+fmt(b).slice(3)}</span><div class="bar"><b>${n}${st==='now'?'<span class="st">진행 중</span>':st==='done'?'<span class="st">지남</span>':''}</b><span>${d}</span></div></div>`; }).join('');
-
-// 서류
-const DOCS=[['사업내역서','표준양식. 설비 위치·용량·일정 (작성 검토 지원)'],['발전사업허가증','정식 허가증. 임시허가증은 불가'],['사업자등록증','전자세금계산서용 공동인증서도 함께 준비'],['설비확인서','이미 발급받은 경우 (운영 중 발전소)'],['탄소배출량 검증인정서 또는 납품의향서','신규 설비 탄소 점수용. 개정 양식 확인']];
-$('docList').innerHTML = DOCS.map(([b,s])=>`<li><span><b>${b}</b><span>${s}</span></span></li>`).join('');
-
-// 자주 묻는 질문
-const FAQ=[
-  ['운영 중인 발전소도 정말 참여할 수 있나요?','네. 이번 공고는 기존 설비도 받습니다. 선정되면 20년에서 이미 운영한 기간을 뺀 남은 기간 동안 고정가격으로 팝니다. 다만 한국형 FIT 등 다른 장기계약을 맺은 적이 있으면 조건을 따져 봐야 합니다.'],
-  ['입찰가격은 어떻게 정하나요?','상한가보다 낮게 쓸수록 가격 점수는 오르지만 20년 수입은 줄어듭니다. 지난 입찰의 선정가격 흐름, 이번 공고의 경쟁률(1.1 : 1), 발전소의 금융 조건을 함께 보고 손익이 맞는 범위에서 가격을 제안합니다.'],
-  ['탄소 등급이 없는 모듈을 이미 설치했는데요?','기존시장은 100점이 모두 가격이라 탄소 등급이 점수에 들어가지 않습니다. 신규 설비라면 설치 전에 1·2등급 검증 모듈로 바꾸는 것이 점수와 우대가격 모두에서 유리합니다.'],
-  ['선정되지 않으면 어떻게 되나요?','지금처럼 현물시장에 계속 팔 수 있고, 2027년부터 열리는 계약시장 입찰에 다시 참여할 수 있습니다. 탈락 사유를 정리해 다음 입찰 전략에 반영해 드립니다.'],
-  ['지원 비용은 언제 내나요?','첫 진단은 무료입니다. 지원 비용과 지급 시점(착수금·선정 성공보수 등)은 용량과 준비 상태를 보고 계약서에 적어 안내드립니다.'],
-  ['마감이 얼마 안 남았는데 가능할까요?','허가증과 사업자 서류가 있다면 보통 며칠 안에 준비할 수 있습니다. 탄소 검증인정서가 늦어지면 납품의향서로 먼저 내고 마감 뒤 10일 안에 추가 제출합니다.'],
-];
-$('faqList').innerHTML = FAQ.map(([q,a],i)=>`<details${i===0?' open':''}><summary>${q}</summary><p>${a}</p></details>`).join('');
-
-// 상담 신청 (초안: 실제 전송 없음)
-$('form').addEventListener('submit', e=>{
-  e.preventDefault();
-  const need=['fName','fPhone','fAddr'].filter(id=>!$(id).value.trim());
-  const d=$('done'); d.hidden=false;
-  if (need.length){ d.textContent='성함, 연락처, 발전소 주소를 입력해 주세요.'; $(need[0]).focus(); return; }
-  d.textContent=`${$('fAddr').value.trim()} 발전소 입찰 진단 신청 내용을 확인했습니다. 이 페이지는 아직 초안이라 신청서가 실제로 전송되지는 않습니다. 운영할 때는 접수 메일이나 문자로 연결해야 합니다.`;
+['cType','cUnit','cArea'].forEach(id=>$(id).addEventListener('input',calc)); calc();
+$('form').addEventListener('submit',e=>{
+  e.preventDefault(); const d=$('done'); d.hidden=false;
+  const need=['fName','fTel','fAddr'].filter(id=>!$(id).value.trim());
+  if(need.length){ d.textContent='성함, 연락처, 주소를 입력해 주세요.'; $(need[0]).focus(); return; }
+  if(!$('fAgree').checked){ d.textContent='개인정보 수집·이용에 동의해 주세요.'; $('fAgree').focus(); return; }
+  const body=`성함: ${$('fName').value}\n연락처: ${$('fTel').value}\n주소: ${$('fAddr').value}\n구분: ${$('fType').value}\n면적: ${$('fArea').value}\n\n문의 내용:\n${$('fMemo').value}`;
+  location.href='mailto:solarbokho@gmail.com?subject='+encodeURIComponent('[태양광 상담] '+$('fAddr').value.trim())+'&body='+encodeURIComponent(body);
+  d.textContent='메일 앱이 열리면 내용을 확인하고 보내기를 눌러 주세요. 메일 앱이 열리지 않으면 solarbokho@gmail.com으로 직접 보내 주세요.';
 });
-}
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
